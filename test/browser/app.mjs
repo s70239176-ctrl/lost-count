@@ -1,20 +1,19 @@
 // Plays the whole app in a hidden Edge window, with a made-up camera and a made-up SmartSpectra. No internet, no key, no webcam.
-//   node test/app.mjs play   two rounds with a slow, dim webcam: is the count right, does the voice lie, is the webcam put back?
-//   node test/app.mjs drop   the connection drops mid-round: is the round void, does it recover, and do you keep the rounds you held?
+//   node test/browser/app.mjs play   two rounds with a slow, dim webcam: is the count right, does the voice lie, is the webcam put back?
+//   node test/browser/app.mjs left   the last window closed before it could put the webcam back: does the next one do it?
+//   node test/browser/app.mjs drop   the connection drops mid-round: is the round void, does it recover, and do you keep the rounds you held?
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pickLength, ROUNDS } from '../src/core/round.js';
-import { rng } from '../src/core/voice.js';
-import { createSession } from '../src/presage/session.js';
-import { createServer } from '../src/server.js';
+import { pickLength, ROUNDS } from '../../src/core/round.js';
+import { rng } from '../../src/core/voice.js';
+import { createSession } from '../../src/presage/session.js';
+import { createServer } from '../../src/server.js';
+import { openEdge, sleep } from './edge.mjs';
 
-const scenario = process.argv[2] ?? 'play';
+const [scenario = 'play', pictures] = process.argv.slice(2);   // give a folder to save screenshots of the screens that don't show the camera
 const EVERY = 2.4;   // seconds between made-up breaths
-const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', '/usr/bin/microsoft-edge', '/usr/bin/google-chrome'].find((p) => fs.existsSync(p));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- A made-up SmartSpectra, breathing on the clock of the frames it is given
 let connections = 0, failWith = 0, newest = 0;
@@ -38,9 +37,10 @@ const sdk = { SmartSpectraSDK, MetricType: { CHEST_BREATHING: 7 }, PixelFormat: 
 const breathsIn = (from, to) => { let n = 0; for (let k = Math.floor(from / EVERY) - 1; k * EVERY < to; k++) if (k * EVERY + 0.5 >= from && k * EVERY + 0.5 < to) n++; return n; };
 
 // ---- A made-up webcam that is slow and dim until its shutter is held, like a cheap one in a dim room
-const webcam = (slow) => `
+const webcam = (slow, left) => `
   const first = Date.now; Date.now = () => { Date.now = first; return ${seedFor(8, 13)}; };
-  window.webcam = { exposureMode: 'continuous', brightness: 0, contrast: 43, asked: [] };
+  window.webcam = ${left} ? { exposureMode: 'manual', brightness: 64, contrast: 100, asked: [] } : { exposureMode: 'continuous', brightness: 0, contrast: 43, asked: [] };
+  if (${left} && location.protocol === 'http:') localStorage.setItem('camera-before', '{"brightness":0,"contrast":43}');
   navigator.mediaDevices.getUserMedia = async () => {
     const track = new MediaStreamTrackGenerator({ kind: 'video' }), out = track.writable.getWriter(), cam = window.webcam, w = 160, h = 120;
     let last = 0;
@@ -64,55 +64,31 @@ function seedFor(...lengths) {
 }
 
 // ---- Start everything
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lost-count-test-'));
-const logs = path.join(dir, 'logs');
+const logs = fs.mkdtempSync(path.join(os.tmpdir(), 'lost-count-logs-'));
 const session = createSession({ apiKey: 'made-up', load: async () => sdk });
 const server = createServer({ session, check: true, logs });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const edge = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${path.join(dir, 'profile')}`, '--no-first-run', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--window-size=1366,768', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-const address = await new Promise((resolve, reject) => { let text = ''; edge.stderr.on('data', (d) => { text += d; const m = /ws:\/\/\S+/.exec(text); if (m) resolve(m[0]); }); setTimeout(() => reject(new Error('Edge did not start')), 30000); });
-const socket = new WebSocket(address);
-await new Promise((r) => { socket.onopen = r; });
-let id = 0;
-const waiting = new Map(), problems = [];
-socket.onmessage = ({ data }) => {
-  const m = JSON.parse(data);
-  if (m.id) { waiting.get(m.id)(m); waiting.delete(m.id); }
-  if (m.method === 'Runtime.exceptionThrown') problems.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
-  if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') problems.push(m.params.entry.text);
-};
-let tab;
-const send = (method, params = {}) => new Promise((r) => { waiting.set(++id, r); socket.send(JSON.stringify({ id, method, params, sessionId: tab })); });
-const page = async (expression) => {
-  const { result } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-  if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? 'page error');
-  return result.result.value;
-};
-const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
-tab = (await send('Target.attachToTarget', { targetId, flatten: true })).result.sessionId;
-for (const part of ['Page', 'Runtime', 'Log']) await send(`${part}.enable`);
-await send('Page.addScriptToEvaluateOnNewDocument', { source: webcam(scenario === 'play') });
-await send('Page.navigate', { url: `http://localhost:${server.address().port}` });
-await sleep(1200);
+const { page, send, text, click, picture, problems, close, go, until: reach } = await openEdge({ before: webcam(scenario !== 'drop', scenario === 'left'), pictures });
+await go(`http://localhost:${server.address().port}`);
+await picture('consent');
 
-const text = (name) => page(`document.getElementById('${name}').textContent`);
-const click = (name) => page(`document.getElementById('${name}').click()`);
 const began = Date.now(), log = (...words) => console.log(`${((Date.now() - began) / 1000).toFixed(0).padStart(3)} s `, ...words);
-async function until(screen, seconds) {
-  const stage = () => page("[...document.querySelectorAll('main > section')].find((s) => !s.hidden).id");
-  for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(80)) if (await stage() === screen) { log(screen); return newest; }
-  throw new Error(`waited ${seconds} s for "${screen}", still on "${await stage()}"`);
-}
+/** Waits for a screen, and gives the time on the camera's clock. */
+const until = async (screen, seconds) => { await reach(screen, seconds); log(screen); return newest; };
 /** Plays one round and answers off by this many. */
 async function playRound(off) {
   await until('ready', 40);
+  await picture('ready');
   await click('start');
+  if (!notes().length) sleep(12_000).then(() => picture('settle'));
   const from = await until('count', 45);
   for (let i = 0; i < 3; i++) for (const type of ['mousePressed', 'mouseReleased']) { await send('Input.dispatchMouseEvent', { type, x: 600, y: 300, button: 'left', clickCount: 1 }); await sleep(150); }
   const to = await until('ask', 60);
+  await picture('ask');
   const real = breathsIn(from, to);
   await page(`document.getElementById('said').value = '${real + off}'; document.getElementById('answer').requestSubmit()`);
   await until('verdict', 10);
+  await picture('verdict');
   log(`really ${real}:`, await text('verdictTitle'), await text('verdictNote'));
   await sleep(300);
   const { clicks, beginAt, stopAt } = notes().at(-1);
@@ -120,7 +96,7 @@ async function playRound(off) {
   assert.ok(clicks.every((t) => t >= beginAt && t < stopAt));
   return real;
 }
-const notes = () => fs.readdirSync(logs).filter((f) => f.includes('round')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(logs, f), 'utf8')));
+function notes() { return fs.readdirSync(logs).filter((f) => f.includes('round')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(logs, f), 'utf8'))); }
 
 let failed = null;
 try {
@@ -150,6 +126,13 @@ try {
     const after = await page("({ ...webcam, asked: 0, kept: localStorage.getItem('camera-before') })");
     assert.deepEqual([after.exposureMode, after.brightness, after.contrast, after.kept], ['continuous', 0, 43, null]);
     log('webcam put back');
+  } else if (scenario === 'left') {
+    await until('place', 5);
+    await sleep(1500);
+    const { asked, exposureMode, brightness, contrast } = await page('webcam');
+    assert.deepEqual(asked[0], { exposureMode: 'continuous', brightness: 0, contrast: 43 });
+    assert.deepEqual([exposureMode, brightness, contrast], ['continuous', 0, 43]);
+    log('webcam put back from last time');
   } else {
     await until('ready', 40);
     await click('start');
@@ -174,12 +157,9 @@ try {
 } catch (e) { failed = e; }
 
 await session.stop();
-const gone = new Promise((r) => { edge.once('exit', r); setTimeout(r, 8000); });
-tab = undefined;
-send('Browser.close');
-await gone;
+await close();
 server.close();
 server.closeAllConnections();
-try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 400 }); } catch { /* Edge was slow to let go of its folder */ }
+fs.rmSync(logs, { recursive: true, force: true });
 console.log(failed ? `FAILED ${scenario}: ${failed.message}${problems.length ? `\n${problems.join('\n')}` : ''}` : `passed: ${scenario}`);
 process.exit(failed ? 1 : 0);

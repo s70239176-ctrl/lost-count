@@ -1,8 +1,22 @@
 {
   "name": "lost-count",
   "version": "0.1.0",
-  "description": "Count your own breaths while a voice counts them wrong. The webcam knows the real number.",
   "private": true,
+  "description": "Count your own breaths while a voice counts them wrong. The webcam knows the real number.",
+  "keywords": [
+    "smartspectra",
+    "presage",
+    "breathing",
+    "webcam",
+    "game"
+  ],
+  "homepage": "https://s70239176-ctrl.github.io/lost-count/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/s70239176-ctrl/lost-count.git"
+  },
+  "license": "MIT",
+  "author": "Ernest Amachree",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -10,9 +24,10 @@
   "scripts": {
     "start": "node src/server.js --open",
     "web": "node src/server.js --open --web",
-    "test": "node --test test/*.test.js",
-    "test:app": "node test/app.mjs play && node test/app.mjs drop",
-    "test:web": "node test/web.mjs && node test/web.mjs 390 844"
+    "evidence": "node evidence/report.js",
+    "test": "node --test test/unit/*.test.js",
+    "test:app": "node test/browser/app.mjs left && node test/browser/app.mjs drop && node test/browser/app.mjs play",
+    "test:web": "node test/browser/web.mjs && node test/browser/web.mjs 390 844"
   },
   "dependencies": {
     "@smartspectra/node-sdk": "3.5.0"

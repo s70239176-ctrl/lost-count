@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createServer } from '../src/server.js';
-import { createSession } from '../src/presage/session.js';
+import { createServer } from '../../src/server.js';
+import { createSession } from '../../src/presage/session.js';
 
 /** Stands in for the SDK: remembers how it was called, and lets a test speak for it. */
 function pretendSdk() {

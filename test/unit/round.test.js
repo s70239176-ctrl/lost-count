@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ROUNDS, Round, broken, pickLength, timeIn } from '../src/core/round.js';
-import { verdict } from '../src/core/verdict.js';
-import { HIGHEST, phrase, rng, word } from '../src/core/voice.js';
+import { ROUNDS, Round, broken, pickLength, timeIn } from '../../src/core/round.js';
+import { verdict } from '../../src/core/verdict.js';
+import { HIGHEST, phrase, rng, word } from '../../src/core/voice.js';
 import { every, line } from './made-up.js';
 
 /** Plays a line to a round as if live, with readings arriving late. */

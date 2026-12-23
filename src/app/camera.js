@@ -25,18 +25,21 @@ export class Camera {
     this.track.addEventListener('ended', () => this.onLost());
     this.video.srcObject = this.stream;
     await this.video.play().catch(() => {});
-    this.#remember();
+    await this.#remember();
     addEventListener('pagehide', this.leave = () => this.#putBack(true));
     this.#read();
     await this.#keepFast();
   }
 
-  /** How the camera was set before we touched it. Kept in this browser, in case the window closes too fast to put it back. */
-  #remember() {
-    const kept = JSON.parse(localStorage.getItem('camera-before') ?? 'null');
+  /** How the camera was set before we touched it. If an earlier window closed too fast to put it back, put it back now. */
+  async #remember() {
+    const left = JSON.parse(localStorage.getItem('camera-before') ?? 'null');
+    if (left) {
+      await ask(this.track, { exposureMode: 'continuous', ...left });
+      localStorage.removeItem('camera-before');
+    }
     const now = this.track.getSettings(), can = abilities(this.track);
-    this.before = kept ?? Object.fromEntries(['brightness', 'contrast'].filter((k) => can[k] && typeof now[k] === 'number').map((k) => [k, now[k]]));
-    localStorage.setItem('camera-before', JSON.stringify(this.before));
+    this.before = left ?? Object.fromEntries(['brightness', 'contrast'].filter((k) => can[k] && typeof now[k] === 'number').map((k) => [k, now[k]]));
   }
 
   #putBack(leaving = false) {
@@ -54,6 +57,7 @@ export class Camera {
     const can = abilities(this.track);
     if (!can.exposureMode?.includes('manual') || !can.exposureTime) return;
     const hold = { exposureMode: 'manual', exposureTime: Math.min(can.exposureTime.max, Math.max(can.exposureTime.min, SHUTTER)) };
+    localStorage.setItem('camera-before', JSON.stringify(this.before));   // kept in this browser until they're put back
     this.held = await ask(this.track, { ...hold, ...this.before });
     await sleep(2500);
     if (!can.brightness || !can.contrast || this.#picture().mean >= 60) return;

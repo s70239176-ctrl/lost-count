@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { breaths, count, read } from '../src/core/breaths.js';
+import { breaths, count, read } from '../../src/core/breaths.js';
 import { every, line } from './made-up.js';
 
 test('counts steady breathing, slow or quick, with noise and drift', () => {
