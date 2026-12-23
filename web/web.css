@@ -1,0 +1,26 @@
+/* Only what the web page adds. The rest is the app's own style. */
+.recorded::before { background: transparent; border: 2px solid var(--soft); }
+button:disabled { opacity: .45; cursor: default; }
+.actions { margin: 0 0 18px; }
+
+/* You see breathing through a slit, the way a photo-finish camera sees a race. The whole strip only appears at the end. */
+#slit { position: relative; width: 84px; height: min(46vh, 340px); margin: 26px auto 18px; border: solid var(--ink); border-width: 0 2px; overflow: hidden; }
+#level { position: absolute; inset: 0; background: linear-gradient(var(--ink) 0 5px, #e4e7ea 5px); will-change: transform; }
+#spoken { font-family: var(--figures); font-size: 44px; line-height: 1.2; min-height: 1.2em; margin: 0 auto; }
+#play .quietly { min-height: 1.25em; }
+
+#answer button { margin-top: 6px; }
+#title:focus { outline: none; }
+#strip { animation: develop 1.1s cubic-bezier(.3, .6, .3, 1); }
+@keyframes develop { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { #strip { animation: none; } }
+.real { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--rule); }
+.real p { color: var(--soft); }
+
+@media (max-width: 860px) {
+  h1 { font-size: 36px; }
+  .lead { font-size: 19px; }
+  main { align-content: start; padding-top: 28px; }
+  #play, #ask { padding-top: 4vh; }
+  .actions { flex-direction: column; align-items: stretch; }
+}

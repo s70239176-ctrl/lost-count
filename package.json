@@ -1,0 +1,20 @@
+{
+  "name": "lost-count",
+  "version": "0.1.0",
+  "description": "Count your own breaths while a voice counts them wrong. The webcam knows the real number.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js --open",
+    "web": "node src/server.js --open --web",
+    "test": "node --test test/*.test.js",
+    "test:app": "node test/app.mjs play && node test/app.mjs drop",
+    "test:web": "node test/web.mjs && node test/web.mjs 390 844"
+  },
+  "dependencies": {
+    "@smartspectra/node-sdk": "3.5.0"
+  }
+}

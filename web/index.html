@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Lost count: can you count these breaths?</title>
+  <meta name="description" content="Count 47 seconds of real breathing while a voice counts it wrong.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Cpath d='M3 21C8 21 8 9 13 9s5 12 10 12 4-6 6-9' fill='none' stroke='%2315181b' stroke-width='3'/%3E%3Cpath d='M23 4v24' stroke='%23b3201b' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../src/app/style.css">
+  <link rel="stylesheet" href="web.css">
+</head>
+<body>
+<header>
+  <span class="name">Lost count</span>
+  <span class="live recorded">Recorded · SmartSpectra</span>
+</header>
+
+<main>
+  <section id="intro">
+    <h1>Count the breaths. Ignore the voice.</h1>
+    <p class="lead">A webcam recorded these breaths on 23 December. The person breathing counted them too, and got it wrong.</p>
+    <p class="actions"><button id="loud" disabled>Start, with sound</button><button id="quiet" class="plain" disabled>Start without sound</button></p>
+    <p class="small">It takes under a minute. This page has no camera and saves nothing.</p>
+    <noscript><p>This page needs JavaScript.</p></noscript>
+  </section>
+
+  <section id="play" class="middle" hidden>
+    <p class="quietly" id="instruction" aria-live="polite"></p>
+    <div id="slit" aria-hidden="true"><div id="level"></div></div>
+    <p id="spoken" aria-hidden="true"></p>
+  </section>
+
+  <section id="ask" class="middle" hidden>
+    <form id="answer" autocomplete="off">
+      <label for="said">How many?</label>
+      <input id="said" inputmode="numeric" maxlength="2" aria-describedby="saidNote">
+      <p class="small" id="saidNote" aria-live="polite">Type your number.</p>
+      <button>Check it</button>
+    </form>
+  </section>
+
+  <section id="verdict" hidden>
+    <h1 id="title" tabindex="-1"></h1>
+    <p id="note" class="lead"></p>
+    <figure><div id="strip"></div><figcaption id="stripNote"></figcaption></figure>
+    <p><button id="again">Try another part</button></p>
+    <div class="real">
+      <h2>That was a recording. The app does this to you.</h2>
+      <p>Your webcam reads your own breathing as it happens. The voice follows each breath and gets the number wrong. Then the camera tells you how many there really were.</p>
+    </div>
+  </section>
+
+  <section id="trouble" hidden>
+    <h1>The recording didn't load.</h1>
+    <p class="lead">Check your internet, then reload the page.</p>
+  </section>
+</main>
+<script type="module" src="web.js"></script>
+</body>
+</html>

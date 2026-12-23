@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lost count</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Cpath d='M3 21C8 21 8 9 13 9s5 12 10 12 4-6 6-9' fill='none' stroke='%2315181b' stroke-width='3'/%3E%3Cpath d='M23 4v24' stroke='%23b3201b' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/app/style.css">
+</head>
+<body>
+<header>
+  <span class="name">Lost count</span>
+  <span id="live" class="live" hidden>Live · SmartSpectra</span>
+</header>
+
+<main>
+  <section id="consent">
+    <h1>Count your own breaths while a voice counts them wrong.</h1>
+    <p class="lead">The webcam keeps the real number. You find out at the end.</p>
+    <div class="terms">
+      <div>
+        <h2>What the camera reads</h2>
+        <p>Your breathing, from the movement of your chest. It steers the voice, decides when to stop you, and checks your count.</p>
+      </div>
+      <div>
+        <h2>What stays here</h2>
+        <p>The picture and your breathing line stay in this computer's memory. They're gone when you close the window.</p>
+      </div>
+      <div>
+        <h2>What goes out</h2>
+        <p>Presage's software contacts Presage to check the app's key. Its usage reports are switched off.</p>
+      </div>
+    </div>
+    <p><button id="open">Agree and open the camera</button></p>
+    <p class="small">Breathe normally the whole time. You never need to hold or change your breath. This is a game, not a health check.</p>
+  </section>
+
+  <section id="place" hidden>
+    <div class="split">
+      <video id="preview" muted playsinline></video>
+      <div>
+        <h1 id="direction" aria-live="polite">Opening the camera</h1>
+        <p id="directionNote" class="lead"></p>
+        <p class="small">Sit back so the picture runs from the top of your head to your lower ribs. Keep the laptop on a table.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="ready" hidden>
+    <p class="round" id="roundName"></p>
+    <h1 id="readyTitle"></h1>
+    <p id="readyNote" class="lead"></p>
+    <p><button id="start">Start</button></p>
+  </section>
+
+  <section id="settle" class="middle" hidden>
+    <p class="quietly" id="settleText" aria-live="polite">Sit still and breathe normally.</p>
+    <svg id="trace" viewBox="0 0 900 120" preserveAspectRatio="none" aria-hidden="true"><path id="tracePath"></path></svg>
+    <p class="small" id="settleNote">It's finding your breathing. Start counting at the tone.</p>
+  </section>
+
+  <section id="count" class="middle" hidden>
+    <p class="quietly">Count each breath in.</p>
+    <p class="small" id="checkNote" hidden>Check run: also click the mouse on each breath in.</p>
+  </section>
+
+  <section id="ask" class="middle" hidden>
+    <form id="answer" autocomplete="off">
+      <label for="said">How many?</label>
+      <input id="said" inputmode="numeric" maxlength="2" aria-describedby="saidNote">
+      <p class="small" id="saidNote">Type your number and press Enter.</p>
+    </form>
+  </section>
+
+  <section id="verdict" hidden>
+    <h1 id="verdictTitle" aria-live="polite"></h1>
+    <p id="verdictNote" class="lead"></p>
+    <figure id="replay"><div id="strip"></div><figcaption id="stripNote"></figcaption></figure>
+    <p><button id="next">Next round</button></p>
+  </section>
+
+  <section id="over" hidden>
+    <h1 id="overTitle"></h1>
+    <ol id="rounds"></ol>
+    <p class="actions"><button id="again">Play again</button><button id="finish" class="plain">Finish and close the camera</button></p>
+  </section>
+
+  <section id="trouble" hidden>
+    <h1 id="troubleTitle"></h1>
+    <p id="troubleNote" class="lead"></p>
+    <p class="actions"><button id="retry">Try again</button><a class="plain" href="/web/">Play a recorded round instead</a></p>
+  </section>
+</main>
+<script type="module" src="/app/app.js"></script>
+</body>
+</html>
