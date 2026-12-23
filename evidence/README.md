@@ -1,0 +1,58 @@
+# Can the camera count?
+
+A game that corrects you has to be right first. So before the app was built, the camera was tested against the person breathing.
+
+**How the truth was counted:** a mouse click on every breath in, by the person breathing. The laptop sat on a table, and the mouse was used because pressing the laptop shakes its camera.
+
+## The pass marks, written before filming
+
+- Within one of the clicks in at least 14 of 15 filmed rounds.
+- Never two or more out without saying it's unsure.
+- At most 3 rounds refused.
+- The second film stays unopened until the breath finder is finished. All seven of its rounds must be within one.
+
+**It passed, with nothing to spare:** 14 of 15 within one, and 2 refused. The other round was 3 out, and the app had refused it.
+
+## Every round
+
+**Filmed.** The finder was built on the first film, then frozen and run once on the second.
+
+| First film | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Clicks | 15 | 15 | 10 | 9 | 9 | 19 | 13 | 12 |
+| Camera | 14, refused | 15 | 10 | 9 | 9 | 16, refused | 13 | 12 |
+
+| Second film | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Clicks | 23 | 12 | 8 | 21 | 14 | 22 | 9 |
+| Camera | 23 | 13 | 8 | 21 | 14 | 21 | 9 |
+
+In round 1 of the first film nothing was clicked for the first 28 seconds, so it's scored from the first click. That was decided from the clicks, before scoring.
+
+**Live, in the finished app.** Counting in the head and clicking at the same time.
+
+| Round | Voice | Clicks | Camera | Player said | What the app said |
+|---|---|---|---|---|---|
+| 1 | no | 13 | 11 (7 to 15) | 10 | Refused: too many breaths were hard to read |
+| 2 | no | 10 | 11 (11 to 13) | 10 | Refused, for the same reason (two long pauses) |
+| 3 | no | 11 | 11 | 11 | Held |
+| 4 | yes | 18 | 17 (17 to 18) | 18 | Held |
+| 5 | yes | 18 | 17 | 18 | Draw |
+| 6 | yes | 17 | 17 | 15 | "You missed two" |
+
+Round 6 is the one you can [play in your browser](https://s70239176-ctrl.github.io/lost-count/).
+
+## Does the voice make you lose count?
+
+**We haven't shown that.** In an earlier set of 15 rounds, one person was two or more out in 8 of 10 rounds with the voice, and in 2 of 5 without it. A gap that size turns up about 41 times in 100 even if the voice does nothing. Counting your own breaths is hard by itself.
+
+## What this doesn't show
+
+- That it works for other people. This is one person, the maker, on one laptop.
+- That it works while you move or talk. Moving voids the round.
+- That each breath is matched perfectly. In the second film, 106 of 109 clicks had a camera breath within 1.6 seconds, and the camera found 3 extra.
+- That the clicks are perfect. People can miss a click, or click twice.
+
+## Check it yourself
+
+`npm run evidence` works the summary out from [`results.json`](results.json), and finds the breaths in the published round again from its line. The other breathing lines aren't published, because they're recordings of a person's body. So the other counts can be read here, but not recomputed.

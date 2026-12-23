@@ -1,0 +1,41 @@
+{
+  "about": "Every counted round, 23 December 2026. clicks: one mouse click on each breath in, by the person breathing. camera: the app's count. low and high: its range. void: it refused to call the round. Counts only. The breathing lines aren't published, except live round 6 in web/round.json.",
+  "sets": [
+    {
+      "name": "Filmed, used to build the breath finder",
+      "rounds": [
+        { "clicks": 15, "camera": 14, "void": true },
+        { "clicks": 15, "camera": 15 },
+        { "clicks": 10, "camera": 10 },
+        { "clicks": 9, "camera": 9 },
+        { "clicks": 9, "camera": 9 },
+        { "clicks": 19, "camera": 16, "void": true },
+        { "clicks": 13, "camera": 13 },
+        { "clicks": 12, "camera": 12 }
+      ]
+    },
+    {
+      "name": "Filmed, opened only after it was finished",
+      "rounds": [
+        { "clicks": 23, "camera": 23 },
+        { "clicks": 12, "camera": 13 },
+        { "clicks": 8, "camera": 8 },
+        { "clicks": 21, "camera": 21 },
+        { "clicks": 14, "camera": 14 },
+        { "clicks": 22, "camera": 21 },
+        { "clicks": 9, "camera": 9 }
+      ]
+    },
+    {
+      "name": "Live, in the app",
+      "rounds": [
+        { "clicks": 13, "camera": 11, "low": 7, "high": 15, "void": true, "said": 10, "voice": false },
+        { "clicks": 10, "camera": 11, "low": 11, "high": 13, "void": true, "said": 10, "voice": false },
+        { "clicks": 11, "camera": 11, "said": 11, "voice": false },
+        { "clicks": 18, "camera": 17, "low": 17, "high": 18, "said": 18, "voice": true },
+        { "clicks": 18, "camera": 17, "said": 18, "voice": true },
+        { "clicks": 17, "camera": 17, "said": 15, "voice": true }
+      ]
+    }
+  ]
+}
