@@ -1,7 +1,7 @@
 # How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
   cam[Webcam] -->|frames, 30 a second| page[Page in Edge or Chrome]
   page -->|each frame, on this computer| prog[Local program]
   prog -->|sendFrame| sdk[SmartSpectra SDK]
@@ -37,7 +37,7 @@ It marks the breaths *after* your number because it knows how many you missed, b
 
 1. Put the readings on an even clock, 20 a second, and note any gaps.
 2. Smooth out jitter, and subtract the slow drift.
-3. Work out the size of a usual breath nearby, from the calmer part of the last 40 seconds.
+3. Work out the size of a usual breath nearby, from the calmer part of the 40 seconds around it.
 4. Find every rise. Take away the smallest wobble, again and again, until only breaths are left. Two rises are one breath unless the line falls at least halfway in between, so a sigh counts once.
 
 ## When it isn't sure
