@@ -65,7 +65,7 @@ These void it at once: moving for 0.3 seconds, leaving the picture for a second,
 
 [`src/core/voice.js`](../src/core/voice.js) says three or four numbers in order. The first is one to three away from your live count, above or below, and never the count itself. Then it carries on upwards while you breathe, so now and then it brushes past the right number. That's deliberate, so it's never wrong by a fixed amount.
 
-We don't claim the voice makes people lose count. [Our own test didn't show that](../evidence/README.md#does-the-voice-make-you-lose-count).
+Nothing here claims the voice makes people lose count. [My own test didn't show that](../evidence/README.md#does-the-voice-make-you-lose-count).
 
 ## Two voices
 
@@ -78,7 +78,7 @@ We don't claim the voice makes people lose count. [Our own test didn't show that
 
 They're called the higher and the lower voice, because that's the one difference anyone can hear.
 
-The camera sometimes takes back a breath it has just counted, so each voice waits 0.6 seconds before it speaks. If the honest voice still turns out to be wrong, the app says so, and your choice of voice doesn't count. [How often that happened in our own rounds](../evidence/README.md#can-the-honest-voice-be-trusted).
+The camera sometimes takes back a breath it has just counted, so each voice waits 0.6 seconds before it speaks. If the honest voice still turns out to be wrong, the app says so, and your choice of voice doesn't count. [How often that happened in my own rounds](../evidence/README.md#can-the-honest-voice-be-trusted).
 
 ## The viewer's screen
 

@@ -21,11 +21,11 @@ The local program answers only this computer, and refuses requests from other we
 
 ## What goes to Presage
 
-The SDK contacts Presage to check the key and count its use towards your plan. It needs the internet to keep going. Telemetry is off (`enableTelemetry: false`), and Presage's documentation says that then ["the SDK starts no telemetry session and transmits nothing"](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy) for telemetry. We don't ask for AI insights, and saw none in testing.
+The SDK contacts Presage to check the key and count its use towards your plan. It needs the internet to keep going. Telemetry is off (`enableTelemetry: false`), and Presage's documentation says that then ["the SDK starts no telemetry session and transmits nothing"](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy) for telemetry. The app doesn't ask for AI insights, and saw none in testing.
 
-### What we measured
+### What was measured
 
-We ran 40 seconds of film through the SDK twice on 24 December 2026, and measured everything the whole computer sent.
+On 24 December 2026, 40 seconds of film went through the SDK twice, while I measured everything the whole computer sent.
 
 | | First run | Second run |
 |---|---|---|
@@ -36,7 +36,7 @@ We ran 40 seconds of film through the SDK twice on 24 December 2026, and measure
 
 That's less than half a kilobyte for each frame, with everything else on the computer included. It's far too little to be the pictures. The SDK's program was connected to one address each time.
 
-This is one laptop, and we can't see inside what was sent. In the second run the connection to Presage kept failing, and the SDK reported some usage it couldn't deliver.
+This is one laptop, and I can't see inside what was sent. In the second run the connection to Presage kept failing, and the SDK reported some usage it couldn't deliver.
 
 See Presage's [privacy policy](https://presagetech.com/legal/privacy-policy) for what it does with account data.
 

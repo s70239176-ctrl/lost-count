@@ -29,7 +29,7 @@ A game that corrects you has to be right first. So before the app was built, the
 
 In round 1 of the first film nothing was clicked for the first 28 seconds, so it's scored from the first click. That was decided from the clicks, before scoring.
 
-**Live, in the finished app.** Counting in the head and clicking at the same time.
+**Live, in the finished app.** Counting in the head and clicking at the same time. These are the first six live rounds, all from 23 December. Later ones, including the round in the video, aren't in the table.
 
 | Round | Voice | Clicks | Camera | Player said | What the app said |
 |---|---|---|---|---|---|
@@ -44,13 +44,13 @@ Round 6 is the one you can [play in your browser](https://s70239176-ctrl.github.
 
 ## Does the voice make you lose count?
 
-**We haven't shown that.** In an earlier set of 15 rounds, one person was two or more out in 8 of 10 rounds with the voice, and in 2 of 5 without it. A gap that size turns up about 41 times in 100 even if the voice does nothing. Counting your own breaths is hard by itself.
+**That hasn't been shown.** In an earlier set of 15 rounds, one person was two or more out in 8 of 10 rounds with the voice, and in 2 of 5 without it. A gap that size turns up about 41 times in 100 even if the voice does nothing. Counting your own breaths is hard by itself.
 
 So there's a [fair test](fair-test.md) built into the app: same lengths, quiet or with the voice, in an order drawn by chance. Its rules were published before the first round was played.
 
 ## Can the honest voice be trusted?
 
-In round 3 one voice gives the camera's count while you breathe. A live count can be wrong for a moment even when the final one is right, so we played back our own 16 rounds that stood, breath by breath, as the camera saw them.
+In round 3 one voice gives the camera's count while you breathe. A live count can be wrong for a moment even when the final one is right, so I played back my own 16 rounds that stood, breath by breath, as the camera saw them.
 
 - Spoken at once, 4 of 215 numbers were wrong. After waiting 0.6 seconds, 2 of 207 were.
 - With the full rules, over 1,600 made-up games on those 16 rounds, the honest voice's last number was right every time.

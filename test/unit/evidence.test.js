@@ -25,12 +25,14 @@ test('every link to a file in the documents goes somewhere', () => {
   const slug = (heading) => heading.toLowerCase().replace(/[^\w\- ]/g, '').replaceAll(' ', '-');
   for (const name of pages) {
     const text = fs.readFileSync(new URL(name, root), 'utf8');
-    for (const [, link] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+    for (const [, words, link] of text.matchAll(/\[([^\]]*)\]\(([^)\s]+)\)/g)) {
       if (/^https?:/.test(link)) continue;
       const [file, part] = link.split('#');
       const target = file ? new URL(file, new URL(name, root)) : new URL(name, root);
       assert.ok(fs.existsSync(target), `${name} links to ${link}`);
-      if (part) assert.ok([...fs.readFileSync(target, 'utf8').matchAll(/^#+ (.+)$/gm)].some(([, h]) => slug(h) === part), `${name} links to ${link}`);
+      const line = /^L(\d+)$/.exec(part)?.[1];
+      if (line) assert.ok(fs.readFileSync(target, 'utf8').split('\n')[line - 1]?.includes(words.replaceAll('`', '')), `${name}: ${words} isn't on line ${line} of ${file}`);
+      else if (part) assert.ok([...fs.readFileSync(target, 'utf8').matchAll(/^#+ (.+)$/gm)].some(([, h]) => slug(h) === part), `${name} links to ${link}`);
     }
   }
 });
