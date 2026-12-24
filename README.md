@@ -1,8 +1,8 @@
-# Lost count: a counting game played on your own breathing
+# Lost count: a game played on your own breathing
 
 **Count your own breaths while a voice counts them wrong. Your webcam knows the real number.**
 
-### ▶ [Watch the demo (2:18)](https://youtu.be/aHMlRyLMiiA) · [Play it now, with no camera or key](https://s70239176-ctrl.github.io/lost-count/web/#two) · [See the proof](evidence/README.md)
+### [Watch the demo (2:18)](https://youtu.be/aHMlRyLMiiA) · [Play it now, with no camera or key](https://s70239176-ctrl.github.io/lost-count/web/#two) · [See the proof](evidence/README.md)
 
 **The result:** within one breath in **14 of 15** filmed rounds. The other was three out, and the app refused to call it. That's one person, on one laptop.
 
