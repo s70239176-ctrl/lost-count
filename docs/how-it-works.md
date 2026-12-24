@@ -1,17 +1,6 @@
 # How it works
 
-```mermaid
-flowchart TB
-  cam[Webcam] -->|frames, 30 a second| page[Page in Edge or Chrome]
-  page -->|each frame, on this computer| prog[Local program]
-  prog -->|sendFrame| sdk[SmartSpectra SDK]
-  sdk -->|chest trace, status| prog
-  prog --> finder[Breath finder]
-  finder -->|live count| voice[Wrong voice]
-  finder -->|breathing out?| round[Start and stop]
-  finder -->|real number| verdict[Verdict]
-  answer[Your answer] --> verdict
-```
+![Webcam frames go through the page and a local program to the SmartSpectra SDK, which returns the chest trace. The breath finder uses it to aim the voice, start and stop the round, and settle the verdict against your answer.](images/flow.svg)
 
 SmartSpectra has no browser version, so the page opens the camera and a small Node program runs the SDK. The program answers only this computer.
 
