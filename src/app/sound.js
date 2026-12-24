@@ -1,4 +1,5 @@
 // Everything you hear. The app and the web page share it.
+import { HOLD } from '../core/pair.js';
 import { pause, phrase, word } from '../core/voice.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -41,20 +42,24 @@ export function tick(past = false) {
   o.stop(at + 0.25);
 }
 
-// ---- Voice. A stand-in until the recorded numbers are in. Only voices on this device: nothing you hear goes through a server.
-let speaker = null;
+// ---- Voices. Only the ones on this device: nothing you hear goes through a server.
+// high and low count together in the last round. With only one voice on the device, both are that voice, pitched apart.
+let speaker = null, cast = {};
 const find = () => {
   const here = speechSynthesis.getVoices().filter((v) => v.localService && v.lang.startsWith('en'));
   speaker = here.find((v) => /zira|samantha/i.test(v.name)) ?? here[0] ?? null;
+  const deep = here.find((v) => v !== speaker && /david|mark|daniel|alex|aaron|fred/i.test(v.name));
+  cast = { high: { voice: speaker, pitch: deep ? 1.1 : 1.5 }, low: { voice: deep ?? speaker, pitch: deep ? 0.9 : 0.4 } };
 };
 if ('speechSynthesis' in globalThis) { find(); speechSynthesis.onvoiceschanged = find; }
 
 export const canSpeak = () => Boolean(speaker);
 export const hush = () => globalThis.speechSynthesis?.cancel();
-export const say = (text) => new Promise((done) => {
+/** who: 'high' or 'low'. Without it, the voice that counts alone. */
+export const say = (text, who = null) => new Promise((done) => {
   if (!speaker) { setTimeout(done, 400); return; }
-  const u = new SpeechSynthesisUtterance(text);
-  Object.assign(u, { voice: speaker, lang: speaker.lang, rate: 0.95, onend: done, onerror: done });
+  const u = new SpeechSynthesisUtterance(text), { voice, pitch } = cast[who] ?? { voice: speaker, pitch: 1 };
+  Object.assign(u, { voice, lang: voice.lang, pitch, rate: 0.95, onend: done, onerror: done });
   setTimeout(done, 4000);
   speechSynthesis.speak(u);
 });
@@ -70,6 +75,25 @@ export async function mislead({ rand, live, on, speak = (n) => say(word(n)), spo
       if (!on()) return;
       spoke(n);
       await speak(n);
+    }
+  }
+}
+
+/** Two voices speak just after a breath, for as long as on() is true. pair: who says what. The rest is as above. */
+export async function argue({ pair, live, on, speak = (n, who) => say(word(n), who), spoke = () => {} }) {
+  let heard = 0;
+  while (on()) {
+    await sleep(100);
+    if (live() <= heard) continue;
+    await sleep(HOLD * 1000);
+    if (live() <= heard) continue;   // the camera took that breath back
+    heard = live();
+    for (const who of pair.turn(heard)) {
+      if (!on()) return;
+      const n = pair.number(who, live());
+      if (n === null) continue;
+      spoke(n, who);
+      await speak(n, who);
     }
   }
 }

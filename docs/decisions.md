@@ -10,6 +10,9 @@
 | **Counting a breath or not, with nothing in between** | One small breath vanished in one run of a film, with no warning | A near miss is a doubt, and gives a range |
 | **Drawing the live line as readings arrive** | The page collects them five times a second. In a replay of the recorded round, the lines jumped by up to 28% of their travel | They run a fraction of a second behind and ease each reading in. In the same replay the biggest step is 6% |
 | **One colour for "missed" and for the voice** | Red meant two things on the same strip | Red is only the voice. Missed breaths are black |
+| **Checking a voice against the clock** | With quick breathing, the next breath had already begun by the time a number was spoken, so the honest voice looked one out | Each number is checked against the last breath the camera had finished counting |
+| **Moving on only when you hold a round** | Someone who slipped in round 1 never heard the two voices | Any round can be picked at any time |
+| **Sixteen rounds for the fair test** | Worked out first: it would miss even a big difference about one time in three | Twenty |
 | **Electron** | A large download, and heavy for the test laptop | A small Node program and an ordinary browser window |
 
 ## Build log
@@ -20,4 +23,4 @@
 | 23 Dec, early | First films, made in the dark, were too slow for the SDK. Kept only for the counting test |
 | 23 Dec, evening | Fifteen filmed rounds, with a click on every breath in. Breath finder built on eight, frozen, then scored once on the other seven. The app written, and tested with a film and the real SDK |
 | 23 Dec, night | Six live rounds in the finished app. Four faults found and fixed |
-| 24 Dec 2026 | Web page and repository published. Then every screen redrawn, with the recount, the numerals and one change a round |
+| 24 Dec 2026 | Web page and repository published. Then every screen redrawn, with the recount, the numerals and one change a round. Then the two voices, the viewer's screen, links, and the rules of the fair test |

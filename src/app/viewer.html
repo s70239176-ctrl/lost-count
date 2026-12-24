@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lost count: viewer's screen</title>
+  <link rel="icon" href="/app/mark.svg">
+  <link rel="stylesheet" href="/app/style.css">
+  <link rel="stylesheet" href="/app/viewer.css">
+</head>
+<body>
+<header>
+  <span class="name"><img src="/app/mark.svg" alt="" width="34" height="30">What the player can't see</span>
+  <span id="live" class="live" hidden>Live from SmartSpectra</span>
+</header>
+<main>
+  <p class="quietly" id="status" aria-live="polite">Waiting for the game.</p>
+  <div id="counts">
+    <div id="camera"><span>The camera's count</span><div class="number" id="real"></div><p id="realNote"></p></div>
+    <div id="one" hidden><span id="oneName"></span><div class="number" id="oneSaid"></div><p id="oneNote"></p></div>
+    <div id="two" hidden><span>The lower voice</span><div class="number" id="twoSaid"></div><p id="twoNote"></p></div>
+  </div>
+  <figure>
+    <canvas id="trace" role="img" aria-label="The player's breathing, live"></canvas>
+    <figcaption>Chest movement, read by SmartSpectra from the webcam. The last 20 seconds.</figcaption>
+  </figure>
+</main>
+<script type="module" src="/app/viewer.js"></script>
+</body>
+</html>

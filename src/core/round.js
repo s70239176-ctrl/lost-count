@@ -1,11 +1,11 @@
 // When a round starts and stops. Pure rules: the screen passes in the line and the time, and gets back what to do.
 import { breaths, count, read, when } from './breaths.js';
 
-/** Three rounds, each longer. You're never told how long. */
+/** Three rounds, each longer. You're never told how long. voices: how many are counting along with you. */
 export const ROUNDS = [
-  { least: 8, most: 11, voice: false },
-  { least: 13, most: 17, voice: true },
-  { least: 20, most: 25, voice: true },
+  { least: 8, most: 11, voices: 0 },
+  { least: 13, most: 17, voices: 1 },
+  { least: 20, most: 25, voices: 2 },
 ];
 
 export const pickLength = (round, rand) => round.least + Math.floor(rand() * (round.most - round.least + 1));
@@ -30,7 +30,8 @@ export class Round {
     this.state = 'settling';
     this.beginAt = null;
     this.stopAt = null;
-    this.live = 0;             // breaths so far. Never shown while you count
+    this.live = 0;             // breaths so far. Never shown to you while you count
+    this.tops = [];            // when each of them topped out
     this.heard = null;
   }
 
@@ -51,7 +52,8 @@ export class Round {
       return 'begin';
     }
 
-    this.live = list.filter((b) => when(b) >= this.beginAt).length;
+    this.tops = list.filter((b) => when(b) >= this.beginAt).map((b) => b.top);
+    this.live = this.tops.length;
     if (this.live >= this.length || now - this.beginAt > LONGEST) {
       this.state = 'done';
       this.stopAt = now;

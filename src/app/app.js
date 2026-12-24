@@ -1,20 +1,23 @@
 // The screens, in the order you meet them. The rules live in src/core, the SDK in src/presage.
+import { PLAY, pack } from '../core/link.js';
+import { Pair, VOICES, judge, trust } from '../core/pair.js';
 import { Round, ROUNDS, broken, pickLength } from '../core/round.js';
 import { challenge, verdict } from '../core/verdict.js';
 import { rng, word } from '../core/voice.js';
 import { ADVICE, TROUBLE } from './advice.js';
+import { audience } from './audience.js';
 import { Camera } from './camera.js';
 import { put, ringing, solid } from './figures.js';
 import { follow } from './follow.js';
 import { recount } from './recount.js';
 import { calm, ribbon } from './ribbon.js';
-import { canSpeak, hush, mislead, say, startTone, stopTone, tick as click, wake } from './sound.js';
-import { heights, savePicture, strip } from './strip.js';
+import { argue, canSpeak, hush, mislead, say, startTone, stopTone, tick as click, wake } from './sound.js';
+import { heights, reveal, savePicture, strip } from './strip.js';
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const post = (url, body) => fetch(url, { method: 'POST', body }).then((r) => r.json());
-const SCREENS = ['consent', 'place', 'ready', 'settle', 'count', 'ask', 'verdict', 'over', 'trouble'];
+const SCREENS = ['consent', 'place', 'ready', 'settle', 'count', 'ask', 'which', 'verdict', 'over', 'trouble'];
 const IN_PLACE = 5;      // seconds SmartSpectra must be happy with where you sit
 const TAIL = 2.5;        // seconds of line we wait for after "Stop"
 const TRIES = 4;         // reconnections before we say so
@@ -24,6 +27,8 @@ let camera = null, stage = 'consent', check = false, seed = Date.now() % 4294967
 let data = blank(), failures = 0, reconnects = 0, okSince = null, awaySince = null;
 let level = 0, length = 0, round = null, history = [], broke = null, hidden = false, said = null, clicks = [], spoken = [];
 let rand = rng(seed);
+let pair = null, pick = null;   // the last round's two voices, and which one you believed
+let fair = null;                // the fair test, if that's what this window is for: { next, done, of, result }
 let after = newGame, lifted = 0;   // after: where to go once you're in place, or press Next
 let band = null, live = follow(() => clock()), flatAt = null, stopOpening = () => {};
 
@@ -33,11 +38,11 @@ const clock = () => data.now + (data.at ? (performance.now() - data.at) / 1000 :
 function show(name) {
   stage = name;
   for (const id of SCREENS) $(id).hidden = id !== name;
-  document.body.classList.toggle('busy', name === 'count' || name === 'ask');
+  document.body.classList.toggle('busy', ['count', 'ask', 'which'].includes(name));
   if (name !== 'settle' && name !== 'count') stopBand();
   if (name !== 'consent') stopOpening();
   $('live').hidden = !['place', 'ready', 'settle', 'verdict'].includes(name) || data.state !== 'running';
-  (document.querySelector(`#${name} button`) ?? document.querySelector(`#${name} input`))?.focus();
+  (document.querySelector(`#${name} [data-first]`) ?? document.querySelector(`#${name} button`) ?? document.querySelector(`#${name} input`))?.focus();
 }
 
 // ---- The breathing band. Live while it finds your breathing, then flat for the whole count.
@@ -146,37 +151,70 @@ async function openCamera() {
 function newGame() {
   level = 0;
   history = [];
-  length = pickLength(ROUNDS[0], rand);
+  if (!fair) length = pickLength(ROUNDS[0], rand);
   after = introduce;
   introduce();
 }
 
+/** How many voices count in this round. */
+const voices = () => (fair ? Number(fair.next.voice) : ROUNDS[level].voices);
+
+const BRIEF = [
+  ['Count each breath in.', 'In your head, one for each breath in. Don\'t use your fingers. A tone starts you, a tone stops you, and then it asks how many.'],
+  ['This time, a voice counts too.', 'It follows your breathing and it lies about the number. Keep your own count, in your head.'],
+  ['Two voices.\nOne tells the truth.', 'Both start with your real count. Then one of them drifts away from it. You\'ll be asked how many, and which voice to believe.'],
+];
+
 function introduce() {
-  const { voice } = ROUNDS[level];
+  if (fair) return introduceFair();
   $('roundName').textContent = `Round ${level + 1}`;
-  put($('readyNumber'), voice ? ringing : solid, level + 1);
-  $('track').replaceChildren(...ROUNDS.map((r, i) => {
-    const li = document.createElement('li');
-    li.textContent = !r.voice ? 'Quiet' : i > 1 ? 'With the voice, longer' : 'With the voice';
-    li.className = i < level ? 'done' : i === level ? 'now' : '';
+  put($('readyNumber'), voices() ? ringing : solid, level + 1);
+  $('track').replaceChildren(...['Quiet', 'One voice, lying', 'Two voices, one honest'].map((words, i) => {
+    const li = document.createElement('li'), button = Object.assign(document.createElement('button'), { type: 'button', textContent: words, onclick: () => { level = i; length = pickLength(ROUNDS[i], rand); introduce(); } });
+    if (i === level) button.setAttribute('aria-current', 'step');
+    li.className = i === level ? 'now' : history.some((h) => h.level === i && h.kind === 'held') ? 'done' : '';
+    li.append(button);
     return li;
   }));
-  $('seenLabel').hidden = !voice;
+  $('seenLabel').hidden = !voices();
+  $('seenText').textContent = voices() > 1 ? 'Show the voices\' numbers as well' : 'Show the voice\'s numbers as well';
   if (!canSpeak()) $('seen').checked = $('seen').disabled = true;   // no voice on this computer, so the numbers have to be seen
-  $('readyTitle').textContent = voice ? 'This time, a voice counts too.' : 'Count each breath in.';
-  $('readyNote').textContent = voice
-    ? 'It follows your breathing and it lies about the number. Keep your own count, in your head.'
-    : 'In your head, one for each breath in. Don\'t use your fingers. A tone starts you, a tone stops you, and then it asks how many.';
+  [$('readyTitle').textContent, $('readyNote').textContent] = BRIEF[voices()];
   show('ready');
 }
 
+/** The fair test never says what's coming, or how a round went, until the last one is played. */
+function introduceFair(saved = '') {
+  if (!fair.next) return fairOver();
+  length = fair.next.length;
+  $('roundName').textContent = `Fair test, round ${fair.done + 1} of ${fair.of}`;
+  put($('readyNumber'), solid, fair.done + 1);
+  $('track').hidden = $('seenLabel').hidden = $('watching').hidden = true;
+  $('pause').hidden = !fair.done;
+  $('readyTitle').textContent = 'Count each breath in.';
+  $('readyNote').textContent = `${saved}There may be a voice, and there may not. If there is, it's lying. You'll see how you did after the last round.`;
+  show('ready');
+}
+
+function fairOver() {
+  const { quiet, voice, p, answer } = fair.result;
+  $('overTitle').textContent = { 'no difference shown': 'This test doesn\'t show that the voice made a difference.', 'more miscounting with the voice': 'You miscounted more with the voice.', 'less miscounting with the voice': 'You miscounted less with the voice.' }[answer];
+  const times = Math.round(p * 100);
+  $('overNote').textContent = `Quiet: ${quiet.out} breaths out over ${quiet.rounds} rounds. With the voice: ${voice.out} over ${voice.rounds}. If the voice did nothing, a gap this big would turn up ${times > 1 ? `about ${times} times` : 'about once, or less,'} in 100.`;
+  $('rounds').hidden = $('again').hidden = true;
+  show('over');
+}
+
 function startRound() {
-  broke = null; hidden = false; said = null; clicks = []; spoken = [];
+  if (fair && !fair.next) return;
+  broke = null; hidden = false; said = null; pick = null; clicks = []; spoken = [];
+  pair = voices() > 1 ? new Pair({ rand, length }) : null;
   round = new Round({ length, from: Math.max(data.line[0]?.[0] ?? 0, clock() - (history.length ? 10 : 0)) });
   show('settle');
   startBand();
   wake();
-  say('Sit still, and breathe normally.');   // also wakes the voice, whose first words can come out seconds late
+  // This also wakes the voices, whose first words can come out seconds late.
+  say('Sit still, and breathe normally.', pair && 'high').then(() => { if (pair && stage === 'settle') say('One of us will tell you the truth.', 'low'); });
 }
 
 function endRound(why = null) {
@@ -193,17 +231,29 @@ function endRound(why = null) {
   show('ask');
 }
 
+/** The last round's second question. Each voice's last number is there to compare with your own. */
+function askWhich() {
+  for (const who of VOICES) put($(who === 'high' ? 'whichHigh' : 'whichLow'), ringing, spoken.filter((s) => s.who === who).at(-1)?.n ?? null);
+  show('which');
+}
+
 async function finish() {
   const mine = round;
   const { line } = mine.source;
   for (let i = 0; i < 25 && !broke && mine.source.state === 'running' && line.at(-1)[0] < mine.stopAt + TAIL; i++) await sleep(200);
-  const counted = mine.result(line);
-  const place = { level, length };
+  const counted = mine.counted = mine.result(line);
+  if (fair) {
+    fair = await post('/api/fair', JSON.stringify({ said, broke, counted: { n: counted.n, low: counted.low, high: counted.high, void: counted.void }, seconds: Math.round(mine.stopAt - mine.beginAt) })).catch(() => null);
+    if (!fair) return trouble('closed');
+    history.push({});
+    return introduceFair(broke || counted.void ? 'That round doesn\'t count, so it comes round again at the end. ' : 'Saved. ');
+  }
+  const judged = pair && judge(pair, spoken, counted.breaths), place = { level, length };
   history.push({});
   conclude(counted);
   if (check) {
     const { result } = history.at(-1);
-    post('/api/note', JSON.stringify({ ...place, said, result, broke, counted: { ...counted, breaths: counted.breaths.map((b) => ({ t: b.t, top: b.top, sure: b.sure })) }, from: mine.from, beginAt: mine.beginAt, stopAt: mine.stopAt, clicks, spoken, camera: { fps: +camera.fps.toFixed(1), held: camera.held, light: camera.light } })).catch(() => {});
+    post('/api/note', JSON.stringify({ ...place, said, result, broke, pick, honest: pair?.honest ?? null, judged, counted: { ...counted, breaths: counted.breaths.map((b) => ({ t: b.t, top: b.top, sure: b.sure })) }, from: mine.from, beginAt: mine.beginAt, stopAt: mine.stopAt, clicks, spoken, camera: { fps: +camera.fps.toFixed(1), held: camera.held, light: camera.light } })).catch(() => {});
   }
   show('verdict');
   if ($('replay').hidden) return;
@@ -211,6 +261,7 @@ async function finish() {
   box.classList.add('printing');
   await recount(printed, { from: mine.beginAt, to: mine.stopAt, tops: counted.breaths.map((b) => b.top), count: (n) => { put($('scoreCamera'), solid, n); if (n) click(n > said); } });
   box.classList.remove('printing');
+  if (judged?.stands) reveal(printed, judged.honest);
   if (stage === 'verdict') $('next').focus();
   scoreCamera(counted);
   if (round === mine && stage === 'verdict') offer(counted);
@@ -219,22 +270,29 @@ async function finish() {
   function conclude(now, changed = null) {
     const result = verdict(said, now, broke), last = spoken.at(-1);
     ({ level, length } = place);
-    history[history.length - 1] = { level, length, said, n: now.n, seconds: Math.round(mine.stopAt - mine.beginAt), kind: result.kind, result, changed, strip: broke || !counted.n ? null : () => strip(line, now, mine.beginAt, mine.stopAt, { said: result.kind === 'void' ? null : said, small: true, width: 780 }) };
+    history[history.length - 1] = { level, length, said, n: now.n, seconds: Math.round(mine.stopAt - mine.beginAt), kind: result.kind, result, changed, trusted: judged?.stands && pick && result.kind !== 'void' ? pick === judged.honest : null, strip: broke || !counted.n ? null : () => strip(line, now, mine.beginAt, mine.stopAt, { said: result.kind === 'void' ? null : said, small: true, width: 780 }) };
     const scored = result.kind !== 'void';
     $('verdictTitle').textContent = result.title;
     $('verdictTitle').classList.toggle('unseen', scored);
-    $('verdictNote').textContent = result.note;
+    $('verdictNote').textContent = judged && scored ? `${result.note} ${trust(pick, judged)}` : result.note;
     $('score').hidden = !scored;
     $('cameraLabel').textContent = changed ? 'With your change' : 'The camera counted';
-    $('voiceScore').hidden = !last;
+    $('voiceScore').hidden = !last || Boolean(pair);
+    for (const who of VOICES) {
+      const id = who === 'high' ? 'scoreHigh' : 'scoreLow';
+      $(id).parentElement.hidden = !judged;
+      if (judged) put($(id), judged.stands && who === judged.honest ? solid : ringing, Math.abs(judged[who]));
+    }
     put($('scoreYou'), solid, said);
     put($('scoreVoice'), ringing, last?.n ?? null);
     $('replay').hidden = $('save').hidden = Boolean(broke) || !counted.n;
+    $('send').hidden = !scored;
+    $('send').onclick = () => offerLink(pack({ height: heights(line, mine.beginAt, mine.stopAt), from: mine.beginAt, to: mine.stopAt, counted, said }), Math.round(mine.stopAt - mine.beginAt));
     $('challenge').replaceChildren();
     $('stripNote').textContent = [
       said < now.low && scored ? 'The dark part is everything after your number.' : '',
       now.breaths.some((b) => !b.sure) ? 'An open circle is a breath it wasn\'t sure of.' : '',
-      last ? 'Red is what the voice said, and when.' : '',
+      judged?.stands ? `Under the line, the higher voice is on top. Ink told the truth, and red didn't.` : last ? 'Red is what was said, and when.' : '',
     ].filter(Boolean).join(' ');
     const again = result.kind === 'draw' || result.kind === 'void', more = result.kind === 'held' && level < ROUNDS.length - 1;
     if (more) { level++; length = pickLength(ROUNDS[level], rand); }   // moved on now, so nothing after this can lose it
@@ -243,8 +301,9 @@ async function finish() {
   }
 
   function print(now, struck = null) {
-    const printed = strip(line, now, mine.beginAt, mine.stopAt, { said: history.at(-1).kind === 'void' ? null : said, voice: spoken.map((s) => [s.t, s.n]), width: $('strip').clientWidth || 1100, tall: innerHeight * 0.17, struck });
+    const printed = strip(line, now, mine.beginAt, mine.stopAt, { said: history.at(-1).kind === 'void' ? null : said, voice: spoken.map((s) => [s.t, s.n, s.who]), width: $('strip').clientWidth || 1100, tall: innerHeight * 0.17, struck });
     $('strip').replaceChildren(printed);
+    if (judged?.stands && !$('verdict').classList.contains('printing') && stage === 'verdict') reveal(printed, judged.honest);
     $('save').onclick = () => savePicture(printed, $('verdictTitle').textContent);
     return printed;
   }
@@ -274,8 +333,25 @@ async function finish() {
   }
 }
 
+/** A link holds the whole round. It's only made when you ask for it, and this program doesn't send it anywhere. */
+function offerLink(round, seconds) {
+  $('linkWhat').textContent = `It holds your breathing line for these ${seconds} seconds, the breaths the camera counted, and your answer. No picture, no name, no date.`;
+  $('linkMade').hidden = true;
+  $('linkMake').hidden = false;
+  $('linkMake').onclick = async () => {
+    $('linkText').value = PLAY + round;
+    $('linkMade').hidden = false;
+    $('linkMake').hidden = true;
+    $('linkText').select();
+    $('linkNote').textContent = await navigator.clipboard.writeText(PLAY + round).then(() => 'Copied. Paste it wherever you like.', () => 'Copy it from the box.');
+  };
+  $('linkBox').showModal();
+}
+
 function summary() {
   const held = history.filter((h) => h.kind === 'held').sort((a, b) => b.n - a.n)[0];
+  const chose = history.findLast((h) => typeof h.trusted === 'boolean');
+  $('overNote').textContent = chose ? `With two voices, you believed the ${chose.trusted ? 'honest' : 'wrong'} one.` : '';
   $('overTitle').textContent = held ? `The longest round you held: ${held.n} breaths.` : 'You didn\'t hold a round this time.';
   $('rounds').replaceChildren(...history.map((h) => {
     const li = document.createElement('li'), name = document.createElement('div'), words = document.createElement('span'), title = document.createElement('b');
@@ -326,9 +402,20 @@ function tick() {
       flatAt = performance.now();
       setTimeout(() => { if (round === mine && stage === 'count') band?.(); }, 2000);   // flat now, so stop drawing
       put($('spoken'), ringing, null);
-      const seen = $('seen').checked;
       $('checkNote').hidden = !check;
-      if (ROUNDS[level].voice) mislead({ rand, live: () => mine.live, on: () => round === mine && mine.state === 'counting', ...(seen ? { speak: async (n) => { put($('spoken'), ringing, n); await Promise.all([say(word(n)), sleep(700)]); put($('spoken'), ringing, null); } } : {}), spoke: (n) => spoken.push({ t: +clock().toFixed(2), n, real: mine.live }) });
+      const talk = {
+        live: () => mine.live,
+        on: () => round === mine && mine.state === 'counting',
+        spoke: (n, who = null) => spoken.push({ t: +clock().toFixed(2), n, real: mine.live, ...(who ? { who, upTo: mine.tops.at(-1) } : {}) }),
+        speak: async (n, who = null) => {
+          if (!$('seen').checked || fair) return say(word(n), who);
+          $('spoken').dataset.who = who ?? '';
+          put($('spoken'), ringing, n);
+          await Promise.all([say(word(n), who), sleep(700)]);
+          put($('spoken'), ringing, null);
+        },
+      };
+      if (pair) argue({ pair, ...talk }); else if (voices()) mislead({ rand, ...talk });
     }
     return;
   }
@@ -347,7 +434,7 @@ $('retry').onclick = openCamera;
 $('start').onclick = startRound;
 $('again').onclick = newGame;
 $('next').onclick = () => after();
-$('finish').onclick = async () => { camera?.close(); await post('/api/stop').catch(() => {}); camera = null; data = blank(); after = newGame; show('consent'); opening(); };
+$('pause').onclick = $('finish').onclick = async () => { camera?.close(); await post('/api/stop').catch(() => {}); camera = null; data = blank(); after = newGame; show('consent'); opening(); };
 $('said').oninput = () => put($('typed'), solid, $('said').value.replace(/\D/g, ''));
 $('answer').onsubmit = (e) => {
   e.preventDefault();
@@ -356,11 +443,29 @@ $('answer').onsubmit = (e) => {
   if ($('said').disabled) return;
   said = Number(value);
   $('said').disabled = true;
+  if (pair) return askWhich();
   $('saidNote').textContent = 'Checking.';
   finish();
 };
+for (const button of document.querySelectorAll('#which [data-who]')) button.onclick = () => { if (stage !== 'which' || pick) return; pick = button.dataset.who; finish(); };
+$('watching').onclick = () => {
+  const half = Math.round(screen.availWidth / 2);
+  window.open('/app/viewer.html', 'viewer', `popup,left=${screen.availLeft + half},top=${screen.availTop},width=${half},height=${screen.availHeight}`);
+};
+$('linkClose').onclick = () => $('linkBox').close();
 document.addEventListener('visibilitychange', () => { if (document.hidden) hidden = true; });
 addEventListener('pointerdown', () => { if (check && stage === 'count') clicks.push(+clock().toFixed(2)); });
 
-fetch('/api/ready').then((r) => r.json()).then((ready) => { check = ready.check; if (!ready.hasKey) trouble('noKey'); else opening(); }).catch(() => trouble('closed'));
-setInterval(tick, 200);
+fetch('/api/ready').then((r) => r.json()).then((ready) => { check = ready.check; fair = ready.fair; if (!ready.hasKey) trouble('noKey'); else opening(); }).catch(() => trouble('closed'));
+
+// ---- The viewer's screen, if it's open: everything you can't see while you count
+const tell = audience();
+const watched = () => {
+  const at = clock(), last = history.at(-1);
+  return {
+    stage, voices: fair ? 0 : pair ? 2 : spoken.length || ['settle', 'count'].includes(stage) ? voices() : 0, running: data.state === 'running', at,
+    line: data.line.filter(([t]) => t > at - 26), from: round?.beginAt ?? null, to: round?.stopAt ?? null, live: round?.live ?? 0, tops: round?.tops ?? [],
+    spoken: spoken.slice(-16), honest: pair?.honest ?? null, said, pick, counted: stage === 'verdict' && last ? last.n : null, title: stage === 'verdict' ? last?.result?.title ?? null : null,
+  };
+};
+setInterval(() => { tick(); if (!fair) tell(watched); }, 200);

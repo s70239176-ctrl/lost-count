@@ -8,9 +8,9 @@ SmartSpectra has no browser version, so the page opens the camera and a small No
 
 1. **Settle.** At least 20 seconds, until the finder is sure of four breaths in a row. This is how it learns what a normal breath looks like for you.
 2. **Start.** A tone plays as you breathe out, so there's no half breath to argue about.
-3. **Count.** You count in your head. From round 2 the voice counts too.
-4. **Stop.** After a number of breaths chosen in advance, and again as you breathe out. Round 1 is 8 to 11 breaths, round 2 is 13 to 17, round 3 is 20 to 25. You're never told.
-5. **Answer.** The app waits two and a half more seconds of breathing before it settles the number.
+3. **Count.** You count in your head. In round 2 a voice counts too, and lies. In round 3 there are two, and one is honest.
+4. **Stop.** After a number of breaths chosen in advance, and again as you breathe out. Round 1 is 8 to 11 breaths, round 2 is 13 to 17, round 3 is 20 to 25. You're never told. You can pick any round.
+5. **Answer.** In round 3 you also say which voice to believe. The app waits two and a half more seconds of breathing before it settles the number.
 6. **Recount.** The strip prints from the start, the camera's count climbs with it, and it stops for a moment at your number. If you missed any, it carries on, in black. Press any key to skip to the end.
 
 | Your answer | Result |
@@ -30,7 +30,7 @@ You know your own breathing, so you can overrule the camera once a round. Press 
 | On screen | What it means |
 |---|---|
 | **Solid black numbers** | A real count: yours, or the camera's |
-| **Ringing red numbers** | The voice. Red is used for nothing else |
+| **Ringing red numbers** | A voice. Red is used for nothing else. When a round with two voices ends, the honest one turns black |
 | **Upright lines across the window** | Your breathing, a fraction of a second behind you. They go flat and stop when counting starts, so there's nothing to count from |
 | **The strip** | The whole round. Each breath is numbered at its top, and it turns black after your number |
 
@@ -66,6 +66,29 @@ These void it at once: moving for 0.3 seconds, leaving the picture for a second,
 [`src/core/voice.js`](../src/core/voice.js) says three or four numbers in order. The first is one to three away from your live count, above or below, and never the count itself. Then it carries on upwards while you breathe, so now and then it brushes past the right number. That's deliberate, so it's never wrong by a fixed amount.
 
 We don't claim the voice makes people lose count. [Our own test didn't show that](../evidence/README.md#does-the-voice-make-you-lose-count).
+
+## Two voices
+
+[`src/core/pair.js`](../src/core/pair.js) runs round 3.
+
+- **One is honest.** It says the camera's live count and nothing else.
+- **The other drifts.** It starts with the same count, then moves one away from it, then two, then three, always in the same direction.
+- **Nothing else gives it away.** Which voice is honest, who speaks first and which way the liar drifts are all left to chance. Both speak just after a breath, one number at a time, and only ever count upwards. A [test](../test/unit/pair.test.js) plays thousands of rounds to check.
+- **Both go quiet a little before the end**, so you can't just wait for the last number.
+
+They're called the higher and the lower voice, because that's the one difference anyone can hear.
+
+The camera sometimes takes back a breath it has just counted, so each voice waits 0.6 seconds before it speaks. If the honest voice still turns out to be wrong, the app says so, and your choice of voice doesn't count. [How often that happened in our own rounds](../evidence/README.md#can-the-honest-voice-be-trusted).
+
+## The viewer's screen
+
+A second window for someone watching. It shows the breathing line, the live count, and what each voice said against what was true. It has no camera and no connection of its own: the game passes it numbers inside the computer, and only while it's open. Put it beside the game, not over it, because a hidden game window voids the round.
+
+## Sending a round
+
+**Let someone count yours** turns a round into a link. Whoever opens it counts your breaths in their browser, against the voice.
+
+There's no server. [`src/core/link.js`](../src/core/link.js) writes the breathing line as one letter for each reading, six a second, after the `#` in the address. Browsers don't send that part to websites. A 47-second round takes under 420 letters. Two letters at the end are worked out from the rest, so a link that was cut short is refused instead of playing wrongly.
 
 ## The camera
 

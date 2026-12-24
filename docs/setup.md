@@ -40,3 +40,5 @@ Copy `.env.example` to `.env`, and put your key after the equals sign. Then run 
 | "The camera didn't open" | Close anything else that's using it |
 | "Lost count is already running" | Use the window that's open, or close the other terminal |
 | No voice | Your computer has no English voice installed. The voice's numbers show on screen instead |
+| The two voices sound alike | Your computer has only one English voice, so the app plays it at two pitches. Tick **Show the voices' numbers as well**: the higher one is on the left |
+| "This window was hidden" with the viewer's screen open | Put the two windows side by side, so neither covers the other |

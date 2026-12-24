@@ -25,7 +25,7 @@
       </div>
       <div>
         <h2>What stays here</h2>
-        <p>The picture and your breathing line stay in this computer's memory. They're gone when you close the window.</p>
+        <p>The picture and your breathing line stay in this computer's memory, and are gone when you close the window. A round only leaves if you make a link to it.</p>
       </div>
       <div>
         <h2>What goes out</h2>
@@ -60,11 +60,11 @@
         <p class="round" id="roundName"></p>
         <h1 id="readyTitle"></h1>
         <p id="readyNote" class="lead"></p>
-        <label class="option" id="seenLabel"><input type="checkbox" id="seen">Show the voice's numbers as well</label>
-        <p class="actions"><button id="start">Start</button></p>
+        <label class="option" id="seenLabel"><input type="checkbox" id="seen"><span id="seenText">Show the voice's numbers as well</span></label>
+        <p class="actions"><button id="start" data-first>Start</button><button id="pause" class="plain" hidden>Stop for now</button><button id="watching" class="plain">Open the viewer's screen</button></p>
       </div>
     </div>
-    <ol id="track" aria-label="The three rounds"></ol>
+    <ol id="track" aria-label="The three rounds. Pick any of them."></ol>
   </section>
 
   <section id="settle" class="middle top" hidden>
@@ -76,6 +76,15 @@
     <p class="quietly">Count each breath in.</p>
     <p class="small" id="checkNote" hidden>Check run: also click the mouse on each breath in.</p>
     <div class="said" id="spoken" aria-hidden="true"></div>
+  </section>
+
+  <section id="which" class="middle" hidden>
+    <h1 class="quietly" data-first tabindex="-1">Which voice told the truth?</h1>
+    <div class="choices">
+      <button type="button" class="choice" data-who="high"><span>The higher voice</span><span class="number" id="whichHigh" aria-hidden="true"></span></button>
+      <button type="button" class="choice" data-who="low"><span>The lower voice</span><span class="number" id="whichLow" aria-hidden="true"></span></button>
+    </div>
+    <p class="small">These are the last numbers they said. Both stopped a little before the end.</p>
   </section>
 
   <section id="ask" class="middle" hidden>
@@ -92,6 +101,8 @@
       <div><span>You said</span><div id="scoreYou"></div></div>
       <div><span id="cameraLabel">The camera counted</span><div id="scoreCamera"></div></div>
       <div id="voiceScore"><span>The voice ended on</span><div id="scoreVoice"></div></div>
+      <div class="late" hidden><span>Higher voice, out by</span><div id="scoreHigh"></div></div>
+      <div class="late" hidden><span>Lower voice, out by</span><div id="scoreLow"></div></div>
     </div>
     <p id="verdictNote" class="result"></p>
     <figure id="replay">
@@ -99,11 +110,12 @@
       <figcaption id="stripNote"></figcaption>
       <p id="challenge" class="small late"></p>
     </figure>
-    <p class="actions"><button id="next">Next round</button><button id="save" class="plain">Save as a picture</button></p>
+    <p class="actions"><button id="next">Next round</button><button id="save" class="plain">Save as a picture</button><button id="send" class="plain">Let someone count yours</button></p>
   </section>
 
   <section id="over" hidden>
     <h1 id="overTitle"></h1>
+    <p id="overNote" class="lead"></p>
     <ol id="rounds"></ol>
     <p class="actions"><button id="again">Play again</button><button id="finish" class="plain">Finish and close the camera</button></p>
   </section>
@@ -114,6 +126,15 @@
     <p class="actions"><button id="retry">Try again</button><a class="plain" href="/web/">Play a recorded round instead</a></p>
   </section>
 </main>
+
+<dialog id="linkBox" aria-labelledby="linkTitle">
+  <h2 id="linkTitle">Let someone count your breaths</h2>
+  <p>This makes a link with the whole round inside it. Whoever opens it plays your breathing in their browser, against the voice.</p>
+  <p id="linkWhat"></p>
+  <p>Anyone who gets the link can play it, and you can't take it back once it's sent.</p>
+  <div id="linkMade" hidden><input id="linkText" readonly aria-label="The link"><p class="small" id="linkNote" aria-live="polite"></p></div>
+  <p class="actions"><button id="linkMake" type="button">Make the link and copy it</button><button id="linkClose" type="button" class="plain">Close</button></p>
+</dialog>
 <script type="module" src="/app/app.js"></script>
 </body>
 </html>

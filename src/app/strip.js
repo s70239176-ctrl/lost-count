@@ -45,12 +45,13 @@ function numeral(value, x, y, size, colour) {
 }
 
 /**
- * counted: from Round.result(). said: your answer, or null. voice: [seconds, number][]. struck: a breath you struck out.
+ * counted: from Round.result(). said: your answer, or null. voice: [seconds, number, who][]. struck: a breath you struck out.
+ * Two voices get a row each, the higher one on top.
  * width: pixels to fill. Narrow screens get more than one row. tall: the most height for the breathing itself.
  * The strip turns to its negative after your number, because we know how many you missed but not which ones.
  */
 export function strip(chest, counted, from, to, { said = null, width = 1100, voice = [], struck = null, small = false, tall: most = 150 } = {}) {
-  const top = small ? 26 : 50, tall = small ? 54 : width < 600 ? 72 : Math.round(Math.max(90, Math.min(150, most))), foot = small ? 6 : 50;
+  const top = small ? 26 : 50, tall = small ? 54 : width < 600 ? 72 : Math.round(Math.max(90, Math.min(150, most))), foot = small ? 6 : 50, two = voice.some(([, , who]) => who), deep = two ? 20 : 0;
   const rows = width > 700 ? 1 : Math.max(1, Math.ceil((counted.n * 58) / width));
   const height = heights(chest, from, to);
   const spare = said !== null && said < counted.low;
@@ -65,7 +66,7 @@ export function strip(chest, counted, from, to, { said = null, width = 1100, voi
   for (let row = 0; row < rows; row++) {
     const a = from + ((to - from) * row) / rows, b = from + ((to - from) * (row + 1)) / rows;
     const x = (t) => ((t - a) / (b - a)) * width, base = top + tall;
-    const svg = make('svg', { xmlns: NS, viewBox: `0 0 ${width} ${base + foot}`, width: '100%', 'font-family': FONT });
+    const svg = make('svg', { xmlns: NS, viewBox: `0 0 ${width} ${base + foot + deep}`, width: '100%', 'font-family': FONT });
     Object.assign(svg.dataset, { a, b });
     const lost = Math.max(0, x(lostFrom));
     if (lostFrom < b) svg.append(make('rect', { x: lost, y: 0, width: width - lost, height: base, fill: INK }));
@@ -93,25 +94,32 @@ export function strip(chest, counted, from, to, { said = null, width = 1100, voi
     }
 
     if (!small) {
-      let clear = -Infinity;
-      for (const [t, n] of voice) {
+      const clear = {};
+      for (const [t, n, who = 'high'] of voice) {
         if (t < a || t >= b) continue;
-        const at = Math.min(width - 9, Math.max(9, x(t)));
-        svg.append(make('path', { d: `M${at} ${base + 3}v7`, stroke: RED, 'stroke-width': 2 }));
-        if (at - clear < 19) continue;   // no room for the number, so only the mark
-        clear = at;
-        svg.append(make('text', { x: at, y: base + 25, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600, fill: RED, class: 'voice' }, String(n)));
+        const at = Math.min(width - 9, Math.max(9, x(t))), g = make('g', { class: `voice ${who}`, fill: RED });
+        if (who === 'high') g.append(make('rect', { x: at - 1, y: base + 3, width: 2, height: 7 }));
+        if (at - (clear[who] ?? -Infinity) >= 19) {   // with no room for the number, there's only the mark
+          clear[who] = at;
+          g.append(make('text', { x: at, y: base + 25 + (who === 'low' ? deep : 0), 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600 }, String(n)));
+        }
+        svg.append(g);
       }
       for (let s = 0; s <= b - from; s += 10) {
         const at = x(from + s);
         if (at < 0 || at > width - 74) continue;
-        svg.append(make('text', { x: at, y: base + 45, 'font-size': 13, fill: SOFT }, `${s} s`));
+        svg.append(make('text', { x: at, y: base + 45 + deep, 'font-size': 13, fill: SOFT }, `${s} s`));
       }
-      if (row === rows - 1) svg.append(make('text', { x: width, y: base + 45, 'text-anchor': 'end', 'font-size': 13, fill: SOFT }, `${Math.round(to - from)} s, stop`));
+      if (row === rows - 1) svg.append(make('text', { x: width, y: base + 45 + deep, 'text-anchor': 'end', 'font-size': 13, fill: SOFT }, `${Math.round(to - from)} s, stop`));
     }
     all.append(svg);
   }
   return all;
+}
+
+/** Shows which of the two voices was honest: its numbers turn to ink, and the liar's stay red. */
+export function reveal(printed, honest) {
+  for (const g of printed.querySelectorAll(`.voice.${honest}`)) g.setAttribute('fill', INK);
 }
 
 /** Saves a strip as a picture on this computer, with a line of words above it. */

@@ -43,7 +43,7 @@ export async function openEdge({ width = 1366, height = 768, before, pictures } 
     if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') problems.push(m.params.entry.text);
     if (m.method === 'Network.requestWillBeSent') asked.push(m.params.request.url);
   };
-  const send = (method, params = {}) => new Promise((r) => { waiting.set(++id, r); socket.send(JSON.stringify({ id, method, params, sessionId: tab })); });
+  const send = (method, params = {}, sessionId = tab) => new Promise((r) => { waiting.set(++id, r); socket.send(JSON.stringify({ id, method, params, sessionId })); });
   const { result: { targetId } } = await send('Target.createTarget', { url: 'about:blank' });
   tab = (await send('Target.attachToTarget', { targetId, flatten: true })).result.sessionId;
   for (const part of ['Page', 'Runtime', 'Log', 'Network']) await send(`${part}.enable`);
@@ -51,10 +51,16 @@ export async function openEdge({ width = 1366, height = 768, before, pictures } 
   if (before) await send('Page.addScriptToEvaluateOnNewDocument', { source: before });
 
   /** Runs a line of JavaScript in the page, and gives back its value. */
-  const page = async (expression) => {
-    const { result } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+  const page = async (expression, where = tab) => {
+    const { result } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }, where);
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? 'page error');
     return result.result.value;
+  };
+  const picture = async (name, where = tab) => {
+    if (!pictures) return;
+    fs.mkdirSync(pictures, { recursive: true });
+    const { result } = await send('Page.captureScreenshot', { format: 'png' }, where);
+    fs.writeFileSync(path.join(pictures, `${name}.png`), Buffer.from(result.data, 'base64'));
   };
   const screen = () => page("[...document.querySelectorAll('main > section')].find((s) => !s.hidden).id");
   return {
@@ -67,11 +73,16 @@ export async function openEdge({ width = 1366, height = 768, before, pictures } 
       for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(70)) if (await screen() === name) return Date.now();
       throw new Error(`waited ${seconds} s for "${name}", still on "${await screen()}"`);
     },
-    async picture(name) {
-      if (!pictures) return;
-      fs.mkdirSync(pictures, { recursive: true });
-      const { result } = await send('Page.captureScreenshot', { format: 'png' });
-      fs.writeFileSync(path.join(pictures, `${name}.png`), Buffer.from(result.data, 'base64'));
+    picture,
+    /** Opens a second window beside the first. */
+    async beside(url, size) {
+      const { result } = await send('Target.createTarget', { url: 'about:blank', newWindow: true }, undefined);
+      const other = (await send('Target.attachToTarget', { targetId: result.targetId, flatten: true }, undefined)).result.sessionId;
+      for (const part of ['Page', 'Runtime', 'Log']) await send(`${part}.enable`, {}, other);
+      await send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false }, other);
+      await send('Page.navigate', { url }, other);
+      await sleep(1500);
+      return { page: (expression) => page(expression, other), picture: (name) => picture(name, other) };
     },
     async close() {
       const gone = new Promise((r) => { child.once('exit', r); setTimeout(r, 8000); });

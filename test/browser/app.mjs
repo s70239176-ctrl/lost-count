@@ -1,11 +1,15 @@
 // Plays the whole app in a hidden Edge window, with a made-up camera and a made-up SmartSpectra. No internet, no key, no webcam.
 //   node test/browser/app.mjs play   two rounds with a slow, dim webcam: is the count right, does the voice lie, is the webcam put back?
 //   node test/browser/app.mjs left   the last window closed before it could put the webcam back: does the next one do it?
+//   node test/browser/app.mjs pair   two voices, one honest, with the viewer's screen open beside it. Then a link to the round: is it the same round?
+//   node test/browser/app.mjs fair   the last round of the fair test: is it kept, and does the result appear?
 //   node test/browser/app.mjs drop   the connection drops mid-round: is the round void, does it recover, and do you keep the rounds you held?
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { draw } from '../../src/core/fair.js';
+import { unpack } from '../../src/core/link.js';
 import { pickLength, ROUNDS } from '../../src/core/round.js';
 import { rng } from '../../src/core/voice.js';
 import { createSession } from '../../src/presage/session.js';
@@ -38,7 +42,7 @@ const breathsIn = (from, to) => { let n = 0; for (let k = Math.floor(from / EVER
 
 // ---- A made-up webcam that is slow and dim until its shutter is held, like a cheap one in a dim room
 const webcam = (slow, left) => `
-  const first = Date.now; Date.now = () => { Date.now = first; return ${seedFor(8, 13)}; };
+  const first = Date.now; Date.now = () => { Date.now = first; return ${scenario === 'pair' ? seedFor([0, 8], [2, 20]) : seedFor([0, 8], [1, 13])}; };
   window.webcam = ${left} ? { exposureMode: 'manual', brightness: 64, contrast: 100, asked: [] } : { exposureMode: 'continuous', brightness: 0, contrast: 43, asked: [] };
   if (${left} && location.protocol === 'http:') localStorage.setItem('camera-before', '{"brightness":0,"contrast":43}');
   navigator.mediaDevices.getUserMedia = async () => {
@@ -58,17 +62,21 @@ const webcam = (slow, left) => `
     track.applyConstraints = async ({ advanced: [s] }) => { cam.asked.push(s); Object.assign(cam, s); };
     return new MediaStream([track]);
   };`;
-/** The page picks its lengths from the time. This finds a time that gives short ones. */
-function seedFor(...lengths) {
-  for (let seed = 1; ; seed++) { const rand = rng(seed); if (lengths.every((n, i) => pickLength(ROUNDS[i], rand) === n)) return seed; }
+/** The page picks its lengths from the time. This finds a time that gives short ones, for these rounds in this order. */
+function seedFor(...wanted) {
+  for (let seed = 1; ; seed++) { const rand = rng(seed); if (wanted.every(([round, n]) => pickLength(ROUNDS[round], rand) === n)) return seed; }
 }
 
 // ---- Start everything
 const logs = fs.mkdtempSync(path.join(os.tmpdir(), 'lost-count-logs-'));
+if (scenario === 'fair') {   // nineteen rounds are done, and a short one with the voice is left
+  const rounds = draw(rng(3)), last = rounds.findIndex((r) => r.voice && r.length === 12), [left] = rounds.splice(last, 1);
+  fs.writeFileSync(path.join(logs, 'fair-test.json'), JSON.stringify({ began: '', left: [left], rounds: rounds.map((r) => ({ ...r, said: r.length, out: r.voice ? 2 : 0, void: false })) }));
+}
 const session = createSession({ apiKey: 'made-up', load: async () => sdk });
-const server = createServer({ session, check: true, logs });
+const server = createServer({ session, check: scenario !== 'fair', fair: scenario === 'fair', logs });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const { page, send, text, click, picture, problems, close, go, until: reach } = await openEdge({ height: Number(process.env.HEIGHT ?? 768), before: webcam(scenario !== 'drop', scenario === 'left'), pictures });
+const { page, send, text, click, beside, picture, problems, close, go, until: reach } = await openEdge({ height: Number(process.env.HEIGHT ?? 768), before: webcam(['play', 'left'].includes(scenario), scenario === 'left'), pictures });
 await go(`http://localhost:${server.address().port}`);
 await picture('consent');
 
@@ -141,6 +149,71 @@ try {
     const after = await page("({ ...webcam, asked: 0, kept: localStorage.getItem('camera-before') })");
     assert.deepEqual([after.exposureMode, after.brightness, after.contrast, after.kept], ['continuous', 0, 43, null]);
     log('webcam put back');
+  } else if (scenario === 'pair') {
+    const viewer = await beside(`http://localhost:${server.address().port}/app/viewer.html`, { width: 760, height: 768 });
+    const sees = (id) => viewer.page(`document.getElementById('${id}').${/Said|real$/.test(id) ? 'dataset.shown' : 'textContent'}`);
+    await until('ready', 40);
+    assert.equal(await text('roundName'), 'Round 1');
+    await page("document.querySelectorAll('#track button')[2].click()");
+    assert.deepEqual([await text('roundName'), await text('readyTitle')], ['Round 3', 'Two voices.\nOne tells the truth.']);
+    await picture('ready-pair');
+    await page("document.getElementById('seen').checked = true");
+    await click('start');
+    const from = await until('count', 45);
+    await sleep(15_000);
+    assert.match(await sees('real'), /^solid \d+$/);
+    await viewer.picture('viewer-count');
+    await page("document.getElementById('checkNote').hidden = true");
+    for (let i = 0; i < 80; i++) { if (await page("document.getElementById('spoken').innerHTML.length > 10")) { await picture('count-pair'); break; } await sleep(100); }
+    await sleep(14_000);
+    await viewer.picture('viewer-late');
+    const to = await until('ask', 60), real = breathsIn(from, to);
+    assert.equal(real, 20);
+    await sleep(500);
+    assert.equal(await sees('status'), `They're being asked. The camera counted ${real}.`);
+    await page(`document.getElementById('said').value = '${real - 3}'; document.getElementById('answer').requestSubmit()`);
+    await until('which', 3);
+    await picture('which');
+    await page("document.querySelector('#which [data-who=low]').click()");
+    await until('verdict', 10);
+    await printed();
+    await picture('verdict-pair');
+    const [{ spoken, honest, judged, pick }] = notes();
+    log(`honest: ${honest}. high ${spoken.filter((s) => s.who === 'high').map((s) => s.n).join(' ')} | low ${spoken.filter((s) => s.who === 'low').map((s) => s.n).join(' ')}`);
+    assert.ok(spoken.filter((s) => s.who === honest).every((s) => s.n === s.real), 'the honest voice only ever gave the live count');
+    assert.ok(judged.stands && pick === 'low');
+    assert.equal(await text('verdictNote'), `You missed three. ${honest === 'low' ? 'You believed the honest voice.' : 'You believed the wrong voice.'}`);
+    assert.equal(await page(`document.getElementById('score${honest === 'low' ? 'Low' : 'High'}').dataset.shown`), 'solid 0');
+    await viewer.picture('viewer-verdict');
+    // A link to the round, made only when asked for
+    await click('send');
+    assert.equal(await page("document.getElementById('linkMade').hidden"), true);
+    await click('linkMake');
+    await picture('link-box');
+    const address = await page("document.getElementById('linkText').value"), sent = unpack(address.split('#r=')[1]);
+    log(`the link is ${address.length} letters`);
+    assert.ok(address.startsWith('https://s70239176-ctrl.github.io/lost-count/web/#r='));
+    assert.deepEqual([sent.said, sent.low, sent.high, sent.breaths.length], [real - 3, real, real, real]);
+    await click('linkClose');
+    await click('next');
+    await until('over', 3);
+    await picture('over-pair');
+    assert.equal(await text('overNote'), `With two voices, you believed the ${honest === 'low' ? 'honest' : 'wrong'} one.`);
+  } else if (scenario === 'fair') {
+    await until('ready', 40);
+    assert.equal(await text('roundName'), 'Fair test, round 20 of 20');
+    assert.equal(await page("[...document.querySelectorAll('#track, #seenLabel, #watching')].every((e) => e.hidden)"), true);
+    await picture('fair-ready');
+    await click('start');
+    const from = await until('count', 45), to = await until('ask', 60), real = breathsIn(from, to);
+    assert.equal(real, 12);
+    await page(`document.getElementById('said').value = '${real + 2}'; document.getElementById('answer').requestSubmit()`);
+    await until('over', 10);
+    log(await text('overTitle'), await text('overNote'));
+    assert.equal(await text('overTitle'), 'You miscounted more with the voice.');
+    assert.match(await text('overNote'), /^Quiet: 0 breaths out over 10 rounds\. With the voice: 20 over 10\. /);
+    await picture('fair-over');
+    assert.deepEqual(fs.readdirSync(logs), ['fair-test.json']);   // and nothing else is kept
   } else if (scenario === 'left') {
     await until('place', 5);
     await sleep(1500);

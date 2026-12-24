@@ -1,27 +1,30 @@
-// The web page: no camera and no SDK, just one recorded round. Its rules are the app's own files.
+// The web page: no camera and no SDK, just one recorded round, or one that came inside a link. Its rules are the app's own files.
 import { count, when } from '../src/core/breaths.js';
+import { unpack } from '../src/core/link.js';
+import { Pair, VOICES, judge, trust } from '../src/core/pair.js';
 import { verdict } from '../src/core/verdict.js';
-import { rng, word } from '../src/core/voice.js';
+import { phrase, rng, word } from '../src/core/voice.js';
 import { put, ringing, solid } from '../src/app/figures.js';
 import { recount } from '../src/app/recount.js';
 import { calm, ribbon } from '../src/app/ribbon.js';
-import { canSpeak, hush, mislead, say, startTone, stopTone, tick, wake } from '../src/app/sound.js';
-import { heights, savePicture, strip } from '../src/app/strip.js';
+import { argue, canSpeak, hush, mislead, say, startTone, stopTone, tick, wake } from '../src/app/sound.js';
+import { heights, reveal, savePicture, strip } from '../src/app/strip.js';
 import { chart } from './chart.js';
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const SCREENS = ['intro', 'play', 'ask', 'verdict', 'trouble'];
+const SCREENS = ['intro', 'play', 'ask', 'which', 'verdict', 'trouble'];
 const LEAD = 3;       // seconds to read the instruction before the tone
 const OUT = 0.6;      // seconds into a breath out: where a part starts and stops
 const rand = rng(Date.now() % 4294967296);
 
 let recording = null, breaths = [], height = null, part = null, silent = false, playing = null, spoken = [], stopBand = () => {};
+let pair = null, said = null;   // the two voices, when there are two
 
 function show(name) {
   stopBand();
   for (const id of SCREENS) $(id).hidden = id !== name;
-  document.body.classList.toggle('busy', name === 'play' || name === 'ask');
+  document.body.classList.toggle('busy', ['play', 'ask', 'which'].includes(name));
   $('more').hidden = !['intro', 'verdict'].includes(name);
   $('source').hidden = name !== 'verdict';
   $('links').hidden = name === 'verdict';
@@ -46,7 +49,7 @@ function hero() {
 function choosePart(first) {
   if (first) return { begin: recording.begin, stop: recording.stop, whole: true };
   const all = count(breaths, recording.begin, recording.stop).breaths;
-  const length = 9 + Math.floor(rand() * 5), skip = Math.floor(rand() * (all.length - length + 1));
+  const length = Math.min(all.length, 11 + Math.floor(rand() * 4)), skip = Math.floor(rand() * (all.length - length + 1));
   return { begin: skip ? all[skip - 1].top + OUT : recording.begin, stop: all[skip + length - 1].top + OUT, whole: false };
 }
 
@@ -54,6 +57,7 @@ async function play() {
   wake();
   const mine = playing = {};
   spoken = [];
+  pair = part.whole ? null : new Pair({ rand, length: count(breaths, part.begin, part.stop).n });
   put($('spoken'), ringing, null);
   $('instruction').textContent = 'Each rise is a breath in. It starts at the tone.';
   show('play');
@@ -63,14 +67,16 @@ async function play() {
   startTone();
   $('instruction').textContent = 'Count every rise.';
   const mute = silent || !canSpeak();
-  const show1 = async (n) => { put($('spoken'), ringing, n); await (mute ? sleep(760) : say(word(n))); put($('spoken'), ringing, null); if (mute) await sleep(120); };
-  mislead({
-    rand,
-    live: () => breaths.filter((b) => when(b) >= part.begin && when(b) < now()).length,
+  if (pair && !mute) say('One of us will tell you the truth.', 'low');
+  const showOne = async (n, who = null) => { $('spoken').dataset.who = who ?? ''; put($('spoken'), ringing, n); await (mute ? sleep(760) : say(word(n), who)); put($('spoken'), ringing, null); if (mute) await sleep(120); };
+  const soFar = () => breaths.filter((b) => when(b) >= part.begin && when(b) < now());
+  const talk = {
+    live: () => soFar().length,
     on: () => playing === mine && now() < part.stop,
-    spoke: (n) => spoken.push([now(), n]),
-    speak: show1,
-  });
+    spoke: (n, who) => spoken.push([now(), n, who, soFar().at(-1)?.top]),
+    speak: showOne,
+  };
+  if (pair) argue({ pair, ...talk }); else mislead({ rand, ...talk });
   while (now() < part.stop) await sleep(Math.min(200, Math.max(5, (part.stop - now()) * 1000)));
   playing = null;
   hush();
@@ -82,27 +88,44 @@ async function play() {
   $('said').focus();
 }
 
-async function answer(said) {
-  const counted = count(breaths, part.begin, part.stop);
+function askWhich() {
+  for (const who of VOICES) put($(who === 'high' ? 'whichHigh' : 'whichLow'), ringing, spoken.filter((s) => s[2] === who).at(-1)?.[1] ?? null);
+  show('which');
+  $('whichTitle').focus({ preventScroll: true });
+}
+
+async function answer(pick = null) {
+  const counted = { ...count(breaths, part.begin, part.stop), void: false };
+  if (part.whole && recording.low !== undefined) Object.assign(counted, { low: recording.low, high: recording.high });   // a link brings the camera's own range
   const result = verdict(said, counted);
+  const judged = pair && judge(pair, spoken.map(([, n, who, upTo]) => ({ n, who, upTo })), counted.breaths);
   const theirs = recording.said;
   $('title').textContent = result.title;
   $('note').textContent = [
     { held: 'You kept count.', draw: 'Only one out.', missed: result.note, extra: result.note }[result.kind],
-    !part.whole ? '' : said === theirs ? 'So did the person breathing.' : `The person breathing said ${theirs}.`,
-  ].join(' ');
-  $('stripNote').textContent = `${said < counted.low ? 'The dark part is everything after your number. ' : ''}Red is what the voice said, and when.`;
+    judged ? trust(pick, judged) : '',
+    !part.whole || theirs === null ? '' : said === theirs ? 'So did the person breathing.' : `The person breathing said ${theirs}.`,
+  ].filter(Boolean).join(' ');
+  $('stripNote').textContent = `${said < counted.low ? 'The dark part is everything after your number. ' : ''}${judged?.stands ? 'Under the line, the higher voice is on top. Ink told the truth, and red didn\'t.' : 'Red is what was said, and when.'}`;
   const box = $('verdict');
   box.classList.add('printing');
   show('verdict');
   put($('scoreYou'), solid, said);
   put($('scoreCamera'), solid, 0);
+  $('voiceScore').hidden = Boolean(judged);
   put($('scoreVoice'), ringing, spoken.at(-1)?.[1] ?? null);
+  for (const who of VOICES) {
+    const box = $(who === 'high' ? 'scoreHigh' : 'scoreLow');
+    box.parentElement.hidden = !judged;
+    if (judged) put(box, judged.stands && who === judged.honest ? solid : ringing, Math.abs(judged[who]));
+  }
+  $('again').textContent = judged ? 'Two voices again, another part' : 'Now two voices, one honest';
   const printed = strip(recording.line, counted, part.begin, part.stop, { said, voice: spoken, width: $('strip').clientWidth, tall: innerHeight * 0.18 });
   $('strip').replaceChildren(printed);
   $('title').focus({ preventScroll: true });
   await recount(printed, { from: part.begin, to: part.stop, tops: counted.breaths.map((b) => b.top), count: (n) => { put($('scoreCamera'), solid, n); if (n && !silent) tick(n > said); } });
   box.classList.remove('printing');
+  if (judged?.stands) reveal(printed, judged.honest);
   $('save').onclick = () => savePicture(printed, result.title);
 }
 
@@ -115,16 +138,52 @@ $('answer').onsubmit = (e) => {
   e.preventDefault();
   const value = $('said').value.trim();
   if (!/^\d{1,2}$/.test(value)) { $('saidNote').textContent = 'Type a number, like 9.'; return; }
-  answer(Number(value));
+  said = Number(value);
+  if (pair) askWhich(); else answer();
 };
+for (const button of document.querySelectorAll('#which [data-who]')) button.onclick = () => answer(button.dataset.who);
 
+/** A round inside the address of this page. Browsers keep that part to themselves: it isn't sent to the website. */
+function fromLink(text) {
+  const round = unpack(text);
+  if (!round) {
+    $('troubleTitle').textContent = 'This link isn\'t complete.';
+    $('troubleNote').textContent = 'Part of it may have been cut off. Ask for it again, or play the first round.';
+    $('original').hidden = false;
+    show('trouble');
+    return null;
+  }
+  // The voice for the first screen only. In the round, it follows the breathing as it always does.
+  const voice = [];
+  for (let t = 3; t < round.stop; t += 4.2) phrase(rand, Math.max(1, round.breaths.filter((b) => when(b) < t).length)).forEach((n, i) => voice.push([t + i * 0.9, n]));
+  const seconds = Math.round(round.stop);
+  $('headline').innerHTML = 'Count my breaths.<br>Ignore the voice.';
+  $('lead').textContent = `Someone sent you ${seconds} seconds of their breathing. They counted it too. See if you match the camera.`;
+  $('aside').textContent = 'The round came inside the link. This page has no camera and saves nothing.';
+  $('source').firstChild.textContent = 'A round sent by link';
+  $('sourceMore').textContent = '';
+  return { ...round, voice };
+}
+
+const LINK = /^#r=(.+)$/, TWO = '#two';   // a round someone sent, or straight to the two voices
+addEventListener('hashchange', () => { if (LINK.test(location.hash) || location.hash === TWO) location.reload(); });
+if (location.hash === TWO) {
+  $('headline').innerHTML = 'Two voices.<br>One tells the truth.';
+  $('lead').textContent = 'Both count the breaths with you. Both start out right. Then one of them drifts away from the real count.';
+  $('aside').textContent = 'Under a minute. This page has no camera and saves nothing.';
+  $('loud').onclick = () => { silent = false; begin(false); };
+  $('quiet').onclick = () => { silent = true; begin(false); };
+}
 try {
-  recording = await (await fetch('round.json')).json();
-  // The breaths are the ones the app counted live. It had the line from before the round to go on, and this file doesn't.
-  breaths = recording.breaths.map(([t, top]) => ({ t, top, sure: true }));
-  height = heights(recording.line, recording.begin, recording.stop);
-  $('loud').disabled = $('quiet').disabled = false;
-  hero();
+  const sent = LINK.exec(location.hash)?.[1];
+  recording = sent ? fromLink(sent) : await (await fetch('round.json')).json();
+  if (recording) {
+    // The breaths are the ones the app counted live. It had the line from before the round to go on, and this page doesn't.
+    breaths = sent ? recording.breaths : recording.breaths.map(([t, top]) => ({ t, top, sure: true }));
+    height = heights(recording.line, recording.begin, recording.stop);
+    $('loud').disabled = $('quiet').disabled = false;
+    hero();
+  }
 } catch (e) { console.error(e); show('trouble'); }
 
 // ---- Below the game

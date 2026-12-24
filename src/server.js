@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fairTest } from './fair-file.js';
 import { createSession } from './presage/session.js';
 
 const SRC = path.dirname(fileURLToPath(import.meta.url));
@@ -26,8 +27,12 @@ const read = (req) => new Promise((resolve, reject) => {
   req.on('error', reject);
 });
 
-/** check: also save a numbers-only record of each run in logs/, to test the camera against clicks. */
-export function createServer({ session, hasKey = true, check = false, logs = path.join(ROOT, 'logs') }) {
+/**
+ * check: also save a numbers-only record of each run in logs/, to test the camera against clicks.
+ * fair: play the fair test instead of the game. It keeps each round's totals in logs/fair-test.json.
+ */
+export function createServer({ session, hasKey = true, check = false, fair = false, logs = path.join(ROOT, 'logs') }) {
+  const test = fair ? fairTest(path.join(logs, 'fair-test.json')) : null;
   const reply = (res, status, data) => {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(data));
@@ -55,7 +60,7 @@ export function createServer({ session, hasKey = true, check = false, logs = pat
       const number = (key) => Number(url.searchParams.get(key) ?? 0);
 
       if (req.method === 'GET') {
-        if (url.pathname === '/api/ready') return reply(res, 200, { hasKey, check });
+        if (url.pathname === '/api/ready') return reply(res, 200, { hasKey, check, fair: test?.state() ?? null });
         return page(res, url.pathname);
       }
       // Another site open in the same browser must not be able to use the camera session.
@@ -72,6 +77,7 @@ export function createServer({ session, hasKey = true, check = false, logs = pat
         if (url.pathname === '/api/start') return reply(res, 200, await session.start());
         return reply(res, 200, await session.stop());
       }
+      if (url.pathname === '/api/fair' && test) return reply(res, 200, test.add(JSON.parse((await read(req)).toString('utf8'))));
       if (url.pathname === '/api/note' && check) {
         const note = JSON.parse((await read(req)).toString('utf8'));
         save('round', { ...note, session: session.record() });
@@ -97,13 +103,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (fs.existsSync(env)) process.loadEnvFile(env);
   const apiKey = process.env.SMARTSPECTRA_API_KEY;
   const check = process.argv.includes('--check');
+  const fair = process.argv.includes('--fair');
   const web = process.argv.includes('--web');   // open the recorded round, which needs no key and no camera
   const port = Number(process.argv.find((a) => a.startsWith('--port='))?.slice(7) ?? process.env.PORT ?? 4180);
-  const server = createServer({ session: createSession({ apiKey }), hasKey: Boolean(apiKey), check });
+  const server = createServer({ session: createSession({ apiKey }), hasKey: Boolean(apiKey), check, fair });
   server.on('error', (e) => { console.log(e.code === 'EADDRINUSE' ? 'Lost count is already running. Use that window, or close it first.' : `It didn't start: ${e.code}`); process.exit(1); });
   server.listen(port, '127.0.0.1', () => {
     const url = `http://localhost:${port}/${web ? 'web/' : ''}`;
-    console.log(`Lost count is running at ${url}\nUse Edge or Chrome. Keep this window open, and close it when you're done.${check ? '\nCheck run: numbers from each round are saved in logs/. No pictures.' : ''}${apiKey ? '' : '\nThere is no key in .env yet, so the camera rounds won\'t work.'}`);
+    console.log(`Lost count is running at ${url}\nUse Edge or Chrome. Keep this window open, and close it when you're done.${check ? '\nCheck run: numbers from each round are saved in logs/. No pictures.' : ''}${fair ? '\nFair test: only the totals of each round are saved, in logs/fair-test.json. You can stop and carry on later.' : ''}${apiKey ? '' : '\nThere is no key in .env yet, so the camera rounds won\'t work.'}`);
     if (process.argv.includes('--open')) openWindow(url);
   });
 }

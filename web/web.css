@@ -9,7 +9,7 @@ nav a:hover { text-decoration: underline; text-underline-offset: 5px; text-decor
 
 /* The first screen: real breathing across the window, and the last thing the voice said */
 #intro { position: static; }
-#heroBand { top: 50svh; height: 56svh; clip-path: inset(0 0 6svh); }
+#heroBand { top: 50svh; height: 56svh; clip-path: inset(0 0 calc(6svh + 22px)); }
 #intro .words { position: relative; z-index: 2; width: max-content; max-width: 100%; }
 #intro h1 { font-size: clamp(44px, 7.6vw, 122px); line-height: .94; }
 #intro .lead { margin-top: 26px; max-width: 40ch; }

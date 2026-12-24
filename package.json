@@ -24,10 +24,11 @@
   "scripts": {
     "start": "node src/server.js --open",
     "web": "node src/server.js --open --web",
+    "fair": "node src/server.js --open --fair",
     "evidence": "node evidence/report.js",
     "test": "node --test test/unit/*.test.js",
-    "test:app": "node test/browser/app.mjs left && node test/browser/app.mjs drop && node test/browser/app.mjs play",
-    "test:web": "node test/browser/web.mjs && node test/browser/web.mjs 390 844"
+    "test:app": "node test/browser/app.mjs left && node test/browser/app.mjs drop && node test/browser/app.mjs fair && node test/browser/app.mjs pair && node test/browser/app.mjs play",
+    "test:web": "node test/browser/web.mjs first && node test/browser/web.mjs two && node test/browser/web.mjs link && node test/browser/web.mjs first 390 844 && node test/browser/web.mjs two 390 844"
   },
   "dependencies": {
     "@smartspectra/node-sdk": "3.5.0"

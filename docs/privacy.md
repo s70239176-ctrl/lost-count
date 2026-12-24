@@ -12,6 +12,8 @@ The first screen says what is read, what stays on the computer and what goes out
 | **Your breathing line** | This computer's memory | Until you finish, close the app or reconnect |
 | **Your answers** | The page's memory | Until you close the window |
 | **The strip, if you press Save as a picture** | Your downloads folder. It has the breathing line and the counts, and no camera picture | Until you delete it |
+| **A link, if you make one** | Wherever you send it. It holds that round's breathing line, the breaths counted and your answer. No picture, name or date | You can't take back a link you've sent |
+| **The viewer's screen, if you open it** | Another window on this computer. It's passed the same numbers, and no picture | Until you close it |
 | **Your camera's settings** | The browser's storage on this computer | Until they've been put back |
 | **Your Presage key** | The `.env` file on this computer, and Presage | Until you delete the file. Git ignores it |
 
@@ -38,13 +40,21 @@ This is one laptop, and we can't see inside what was sent. In the second run the
 
 See Presage's [privacy policy](https://presagetech.com/legal/privacy-policy) for what it does with account data.
 
+## Links
+
+A link is only made when you press the button, after a box says what's in it. The app doesn't send it anywhere: it puts it on your clipboard. The round sits after the `#` in the address, which browsers don't send to the website. But anywhere you paste it, such as a chat or a public post, will have it.
+
+## The fair test
+
+`npm run fair` keeps each round's totals in `logs/fair-test.json`: how long it was, whether there was a voice, your answer and the camera's count. No pictures and no breathing line. Git ignores the folder.
+
 ## Check runs
 
 `node src/server.js --open --check` is for testing the camera's count. It saves numbers from each round in `logs/`: the breathing line, your clicks and your answer. It never saves pictures. Delete the folder whenever you like. Git ignores it.
 
 ## The recorded round
 
-[`web/round.json`](../web/round.json) is 47 seconds of its maker's own breathing, published with their agreement. It's numbers only. The web page has no camera, stores nothing, and asks no other website for anything.
+[`web/round.json`](../web/round.json) is 47 seconds of its maker's own breathing, published with their agreement. It's numbers only. The web page has no camera, stores nothing, and asks no other website for anything. If you open a link to someone's round, it's read by the page in your browser, and goes no further.
 
 ## What it never does
 

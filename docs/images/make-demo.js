@@ -83,20 +83,23 @@ ${sheet}
 `);
 console.log('demo.svg', Math.round(fs.statSync(at('demo.svg')).size / 1024), 'KB');
 
-// ---- cover.png, the picture that shows when somebody shares the link
-const cover = (wide, tall) => {
+// ---- cover.png, the picture that shows when somebody shares the link, and cover-two.png for the round with two voices
+const cover = (wide, tall, [first, second], numbers) => {
   const low = tall < 500 ? 0.03 : 0;   // the shorter one needs the words moved down a little
   const mark = fs.readFileSync(at('../../src/app/mark.svg'), 'utf8').replace(/<svg /, `<svg x="60" y="${tall * (0.075 - low * 0.9)}" width="58" height="51" `);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wide} ${tall}" width="${wide}" height="${tall}" font-family="${FONT}" fill="none"><rect width="${wide}" height="${tall}" fill="${PAPER}"/>
 ${band({ wide, tall: tall * 0.64, top: tall * 0.4, gap: 11, centre: 0.8, move: (shift) => `transform="translate(0 ${shift(14.6)})">` })}
 ${mark}<text x="134" y="${tall * (0.075 - low * 0.9) + 37}" font-size="33" font-weight="700" fill="${INK}">Lost count</text>
-<text fill="${INK}" font-size="${tall * 0.142}" font-weight="700" letter-spacing="-1"><tspan x="56" y="${tall * (0.34 + low)}">Count the breaths.</tspan><tspan x="56" y="${tall * (0.49 + low)}">Ignore the voice.</tspan></text>
-${place(ringing(5), wide - 64, tall * 0.13, tall * 0.76, 'end')}</svg>`;
+<text fill="${INK}" font-size="${tall * 0.142}" font-weight="700" letter-spacing="-1"><tspan x="56" y="${tall * (0.34 + low)}">${first}</tspan><tspan x="56" y="${tall * (0.49 + low)}">${second}</tspan></text>
+${numbers(wide, tall)}</svg>`;
 };
 const { openEdge, sleep } = await import('../../test/browser/edge.mjs');
-for (const [name, wide, tall] of [['cover', 1280, 640], ['cover-dev', 1000, 420]]) {
+const alone = [['Count the breaths.', 'Ignore the voice.'], (wide, tall) => place(ringing(5), wide - 64, tall * 0.13, tall * 0.76, 'end')];
+const halo = (picture) => picture.replace(/(<g fill="none"[^>]*>)(.*)(<\/g>)/, (_, open, lines, shut) => `${open.replace(/stroke="[^"]+"/, `stroke="${PAPER}"`).replace(/stroke-width="[^"]+"/, 'stroke-width="33"')}${lines}${shut}${open}${lines}${shut}`);
+const both = [['Two voices.', 'One is lying.'], (wide, tall) => place(halo(solid(7)).replace('<svg ', '<svg overflow="visible" '), wide - 0.31 * wide, tall * 0.17, tall * 0.66, 'end') + place(ringing(9), wide - 56, tall * 0.13, tall * 0.74, 'end')];
+for (const [name, wide, tall, words, numbers] of [['cover', 1280, 640, ...alone], ['cover-dev', 1000, 420, ...alone], ['cover-two', 1000, 420, ...both]]) {
   const edge = await openEdge({ width: wide, height: tall, pictures: fileURLToPath(at('.')) });
-  await edge.page(`document.documentElement.innerHTML = ${JSON.stringify(`<body style="margin:0;overflow:hidden">${cover(wide, tall)}</body>`)}; 0`);
+  await edge.page(`document.documentElement.innerHTML = ${JSON.stringify(`<body style="margin:0;overflow:hidden">${cover(wide, tall, words, numbers)}</body>`)}; 0`);
   await sleep(300);
   await edge.picture(name);
   await edge.close();

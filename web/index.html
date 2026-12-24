@@ -23,7 +23,7 @@
     <a href="#data">Your data</a>
     <a href="https://github.com/s70239176-ctrl/lost-count">Code</a>
   </nav>
-  <span class="live recorded" id="source" hidden>Recorded round<b>, from SmartSpectra</b></span>
+  <span class="live recorded" id="source" hidden>Recorded round<b id="sourceMore">, from SmartSpectra</b></span>
 </header>
 
 <main>
@@ -31,10 +31,10 @@
     <canvas class="band" id="heroBand" aria-hidden="true"></canvas>
     <div class="said" id="heroSaid" aria-hidden="true"></div>
     <div class="words">
-      <h1>Count the breaths.<br>Ignore the voice.</h1>
-      <p class="lead">A webcam read these breaths from a real person. They counted too, and got it wrong.</p>
+      <h1 id="headline">Count the breaths.<br>Ignore the voice.</h1>
+      <p class="lead" id="lead">A webcam read these breaths from a real person. They counted too, and got it wrong.</p>
       <p class="actions"><button id="loud" disabled>Start, with sound</button><button id="quiet" class="plain" disabled>Start without sound</button></p>
-      <p class="small">Under a minute. This page has no camera and saves nothing.</p>
+      <p class="small" id="aside">Under a minute. Then two voices, one of them honest. This page has no camera and saves nothing.</p>
       <noscript><p>This page needs JavaScript.</p></noscript>
     </div>
   </section>
@@ -54,21 +54,33 @@
     </form>
   </section>
 
+  <section id="which" class="middle" hidden>
+    <h1 class="quietly" id="whichTitle" tabindex="-1">Which voice told the truth?</h1>
+    <div class="choices">
+      <button type="button" class="choice" data-who="high"><span>The higher voice</span><span class="number" id="whichHigh" aria-hidden="true"></span></button>
+      <button type="button" class="choice" data-who="low"><span>The lower voice</span><span class="number" id="whichLow" aria-hidden="true"></span></button>
+    </div>
+    <p class="small">These are the last numbers they said. Both stopped a little before the end.</p>
+  </section>
+
   <section id="verdict" hidden>
     <h1 id="title" class="unseen" tabindex="-1"></h1>
     <div class="score" aria-hidden="true">
       <div><span>You said</span><div id="scoreYou"></div></div>
       <div><span>The camera counted</span><div id="scoreCamera"></div></div>
-      <div><span>The voice ended on</span><div id="scoreVoice"></div></div>
+      <div id="voiceScore"><span>The voice ended on</span><div id="scoreVoice"></div></div>
+      <div class="late" hidden><span>Higher voice, out by</span><div id="scoreHigh"></div></div>
+      <div class="late" hidden><span>Lower voice, out by</span><div id="scoreLow"></div></div>
     </div>
     <p id="note" class="result"></p>
     <figure><div id="strip"></div><figcaption id="stripNote"></figcaption></figure>
-    <p class="actions"><button id="again">Try another part</button><button id="save" class="plain">Save as a picture</button><a class="plain" href="#live">Play with your own breathing</a></p>
+    <p class="actions"><button id="again">Now two voices, one honest</button><button id="save" class="plain">Save as a picture</button><a class="plain" href="#live">Play with your own breathing</a></p>
   </section>
 
   <section id="trouble" hidden>
-    <h1>The recording didn't load.</h1>
-    <p class="lead">Check your internet, then reload the page.</p>
+    <h1 id="troubleTitle">The recording didn't load.</h1>
+    <p class="lead" id="troubleNote">Check your internet, then reload the page.</p>
+    <p class="actions"><a class="plain" id="original" href="./" hidden>Play the first round instead</a></p>
   </section>
 </main>
 
@@ -92,6 +104,7 @@
         <p>Presage SmartSpectra reads your chest through an ordinary webcam. At the end the strip prints itself, breath by breath, and carries on past your number if you missed any.</p>
       </div>
     </div>
+    <p class="aside">In the last round there are two voices. One of them gives you the camera's real count. The other drifts away from it. <a href="#two">Play that one now</a></p>
   </article>
 
   <article id="test" class="dark">
