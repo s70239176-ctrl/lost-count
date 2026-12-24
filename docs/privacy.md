@@ -21,6 +21,21 @@ The local program answers only this computer, and refuses requests from other we
 
 The SDK contacts Presage to check the key and count its use towards your plan. It needs the internet to keep going. Telemetry is off (`enableTelemetry: false`), and Presage's documentation says that then ["the SDK starts no telemetry session and transmits nothing"](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy) for telemetry. We don't ask for AI insights, and saw none in testing.
 
+### What we measured
+
+We ran 40 seconds of film through the SDK twice on 24 December 2026, and measured everything the whole computer sent.
+
+| | First run | Second run |
+|---|---|---|
+| Frames read | 1,186 | 1,186 |
+| Sent by the whole computer | 468 KB in 71 seconds | 485 KB in 77 seconds |
+| That is, each second | 6.6 KB | 6.3 KB |
+| The same computer just before, doing nothing | 6.4 KB a second | 9.2 KB a second |
+
+That's less than half a kilobyte for each frame, with everything else on the computer included. It's far too little to be the pictures. The SDK's program was connected to one address each time.
+
+This is one laptop, and we can't see inside what was sent. In the second run the connection to Presage kept failing, and the SDK reported some usage it couldn't deliver.
+
 See Presage's [privacy policy](https://presagetech.com/legal/privacy-policy) for what it does with account data.
 
 ## Check runs

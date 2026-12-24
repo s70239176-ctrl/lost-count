@@ -33,6 +33,6 @@
 |---|---|
 | A functional app using at least one live Presage signal | `npm start`. The signal is the chest breathing trace |
 | Public repository with setup steps | [README](../README.md), [setup and problems](setup.md) |
-| Consent and data handling | [Privacy](privacy.md), and the app's first screen |
+| Consent and data handling | [Privacy](privacy.md), with [what we measured leaving the computer](privacy.md#what-we-measured), and the app's first screen |
 | No diagnosis, medical decisions or covert monitoring | It never says what a slip means. A [test](../test/unit/round.test.js) checks the verdicts for health words |
 | New work, made during the challenge | [Build log](decisions.md#build-log), from 22 December 2026 |
