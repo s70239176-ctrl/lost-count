@@ -11,6 +11,7 @@ The first screen says what is read, what stays on the computer and what goes out
 | **The picture** | From the page to a program on the same computer, which hands each frame to the SmartSpectra SDK running there | One frame at a time. Never saved |
 | **Your breathing line** | This computer's memory | Until you finish, close the app or reconnect |
 | **Your answers** | The page's memory | Until you close the window |
+| **The strip, if you press Save as a picture** | Your downloads folder. It has the breathing line and the counts, and no camera picture | Until you delete it |
 | **Your camera's settings** | The browser's storage on this computer | Until they've been put back |
 | **Your Presage key** | The `.env` file on this computer, and Presage | Until you delete the file. Git ignores it |
 

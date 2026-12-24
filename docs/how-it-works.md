@@ -11,6 +11,7 @@ SmartSpectra has no browser version, so the page opens the camera and a small No
 3. **Count.** You count in your head. From round 2 the voice counts too.
 4. **Stop.** After a number of breaths chosen in advance, and again as you breathe out. Round 1 is 8 to 11 breaths, round 2 is 13 to 17, round 3 is 20 to 25. You're never told.
 5. **Answer.** The app waits two and a half more seconds of breathing before it settles the number.
+6. **Recount.** The strip prints from the start, the camera's count climbs with it, and it stops for a moment at your number. If you missed any, it carries on, in black. Press any key to skip to the end.
 
 | Your answer | Result |
 |---|---|
@@ -19,6 +20,23 @@ SmartSpectra has no browser version, so the page opens the camera and a small No
 | Two or more out | You're told how many, and the strip marks every breath after your number |
 
 It marks the breaths *after* your number because it knows how many you missed, but not which ones.
+
+## Your one change
+
+You know your own breathing, so you can overrule the camera once a round. Press a breath that wasn't one, or say it missed one. The result is worked out again, the score says **With your change**, and you can undo it. It works by keyboard too. The rule is `challenge()` in [`verdict.js`](../src/core/verdict.js).
+
+## What you see
+
+| On screen | What it means |
+|---|---|
+| **Solid black numbers** | A real count: yours, or the camera's |
+| **Ringing red numbers** | The voice. Red is used for nothing else |
+| **Upright lines across the window** | Your breathing, a fraction of a second behind you. They go flat and stop when counting starts, so there's nothing to count from |
+| **The strip** | The whole round. Each breath is numbered at its top, and it turns black after your number |
+
+The lines only move. They never grow, brighten or change colour, because in a dim room the screen is what lights your chest, and a flicker would reach the camera. Readings arrive in bursts, so [`follow.js`](../src/app/follow.js) eases each one in.
+
+If your system asks for less motion, the lines stay still and the verdict appears at once.
 
 ## Finding breaths
 

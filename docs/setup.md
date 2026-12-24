@@ -39,4 +39,4 @@ Copy `.env.example` to `.env`, and put your key after the equals sign. Then run 
 | "It can't reach Presage" | Check the internet, then try again |
 | "The camera didn't open" | Close anything else that's using it |
 | "Lost count is already running" | Use the window that's open, or close the other terminal |
-| No voice | Your computer has no English voice installed. The tones still work |
+| No voice | Your computer has no English voice installed. The voice's numbers show on screen instead |
