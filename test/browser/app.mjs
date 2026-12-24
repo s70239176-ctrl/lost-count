@@ -68,7 +68,7 @@ const logs = fs.mkdtempSync(path.join(os.tmpdir(), 'lost-count-logs-'));
 const session = createSession({ apiKey: 'made-up', load: async () => sdk });
 const server = createServer({ session, check: true, logs });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const { page, send, text, click, picture, problems, close, go, until: reach } = await openEdge({ before: webcam(scenario !== 'drop', scenario === 'left'), pictures });
+const { page, send, text, click, picture, problems, close, go, until: reach } = await openEdge({ height: Number(process.env.HEIGHT ?? 768), before: webcam(scenario !== 'drop', scenario === 'left'), pictures });
 await go(`http://localhost:${server.address().port}`);
 await picture('consent');
 
@@ -78,17 +78,19 @@ const until = async (screen, seconds) => { await reach(screen, seconds); log(scr
 /** Plays one round and answers off by this many. */
 async function playRound(off) {
   await until('ready', 40);
-  await picture('ready');
+  await picture(`ready-${notes().length + 1}`);
+  if (notes().length) await page("document.getElementById('seen').checked = true");
   await click('start');
   if (!notes().length) sleep(12_000).then(() => picture('settle'));
   const from = await until('count', 45);
   for (let i = 0; i < 3; i++) for (const type of ['mousePressed', 'mouseReleased']) { await send('Input.dispatchMouseEvent', { type, x: 600, y: 300, button: 'left', clickCount: 1 }); await sleep(150); }
+  if (pictures) for (let i = 0; i < 60 && notes().length; i++) { await sleep(100); if (await page("document.getElementById('spoken').innerHTML.length > 10")) { await page("document.getElementById('checkNote').hidden = true"); await picture('count'); break; } }   // the note only shows in check runs
   const to = await until('ask', 60);
-  await picture('ask');
   const real = breathsIn(from, to);
-  await page(`document.getElementById('said').value = '${real + off}'; document.getElementById('answer').requestSubmit()`);
+  await page(`document.getElementById('said').value = '${real + off}'; document.getElementById('said').oninput()`);
+  await picture('ask');
+  await page(`document.getElementById('answer').requestSubmit()`);
   await until('verdict', 10);
-  await picture('verdict');
   log(`really ${real}:`, await text('verdictTitle'), await text('verdictNote'));
   await sleep(300);
   const { clicks, beginAt, stopAt } = notes().at(-1);
@@ -96,10 +98,13 @@ async function playRound(off) {
   assert.ok(clicks.every((t) => t >= beginAt && t < stopAt));
   return real;
 }
+/** Waits for the recount to finish. */
+async function printed() { for (let i = 0; i < 80 && await page("document.getElementById('verdict').classList.contains('printing')"); i++) await sleep(100); }
 function notes() { return fs.readdirSync(logs).filter((f) => f.includes('round')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(logs, f), 'utf8'))); }
 
 let failed = null;
 try {
+  while (await page("document.getElementById('open').disabled")) await sleep(50);
   await click('open');
   if (scenario === 'play') {
     const first = await playRound(0);
@@ -112,8 +117,17 @@ try {
     const second = await playRound(-2);
     assert.equal(second, 13);
     assert.equal(await text('verdictTitle'), 'You said 11. It was 13.');
-    assert.equal(await page("document.querySelectorAll('.strip .number').length"), 13);
-    assert.equal(await page("document.querySelectorAll('.strip .number.over').length"), 2);
+    assert.equal(await page("document.querySelectorAll('#strip .number').length"), 13);
+    assert.equal(await page("document.querySelectorAll('#strip .breath.over').length"), 2);
+    await printed();
+    assert.equal(await page("document.getElementById('scoreCamera').dataset.shown"), 'solid 13');
+    await picture('verdict');
+    // One change a round: strike out a breath, then take it back
+    await page("document.querySelector('[data-breath=\"12\"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))");
+    assert.deepEqual([await text('verdictTitle'), await text('next'), await page("document.querySelectorAll('#strip .number').length")], ['You said 11. It was 12.', 'Same length again', 12]);
+    await picture('change');
+    await page("document.querySelector('#challenge button').click()");
+    assert.deepEqual([await text('verdictTitle'), await text('next')], ['You said 11. It was 13.', 'See your rounds']);
     const [, { spoken, camera }] = notes();
     log(`the voice said ${spoken.map((s) => s.n).join(' ')}`);
     assert.ok(spoken.length >= 4, 'the voice spoke');
@@ -121,6 +135,7 @@ try {
     await click('next');
     await until('over', 3);
     assert.equal(await text('overTitle'), 'The longest round you held: 8 breaths.');
+    await picture('over');
     await click('finish');
     await until('consent', 5);
     const after = await page("({ ...webcam, asked: 0, kept: localStorage.getItem('camera-before') })");
@@ -133,6 +148,8 @@ try {
     assert.deepEqual(asked[0], { exposureMode: 'continuous', brightness: 0, contrast: 43 });
     assert.deepEqual([exposureMode, brightness, contrast], ['continuous', 0, 43]);
     log('webcam put back from last time');
+    await sleep(9000);
+    await picture('place');
   } else {
     await until('ready', 40);
     await click('start');
@@ -152,6 +169,7 @@ try {
     await click('retry');
     await until('ready', 40);
     assert.equal(await text('roundName'), 'Round 2');   // the round you held still counts
+    assert.equal(await page('document.activeElement.id'), 'start');   // so Enter starts it
   }
   assert.deepEqual(problems, []);
 } catch (e) { failed = e; }

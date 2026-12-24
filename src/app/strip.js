@@ -1,7 +1,9 @@
-// The breathing line, drawn like a photo-finish strip: every breath numbered where it topped out.
+// The breathing line, printed like a photo finish: every breath numbered where it topped out, and what the voice said below.
 import { DEFAULTS, HZ, even } from '../core/breaths.js';
+import { INK, PAPER, RED, RULE, SOFT, outline } from './figures.js';
 
 const NS = 'http://www.w3.org/2000/svg';
+const FONT = 'Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, sans-serif';
 const make = (name, attributes, text) => {
   const e = document.createElementNS(NS, name);
   for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, v);
@@ -34,49 +36,102 @@ export function heights(chest, from, to) {
   };
 }
 
-/** A path for the line between two times, in a box of the given size. */
-export function path(height, from, to, width, tall) {
-  const n = Math.max(2, Math.round((to - from) * HZ));
-  return `M${Array.from({ length: n }, (_, i) => {
-    const part = i / (n - 1);
-    return `${(part * width).toFixed(1)} ${(tall - height(from + part * (to - from)) * tall).toFixed(1)}`;
-  }).join('L')}`;
+/** A small number in the game's own numerals, centred on x with its foot at y. */
+function numeral(value, x, y, size, colour) {
+  const { parts, width } = outline(value, 38, 19), scale = size / 100;
+  const g = make('g', { class: 'number', transform: `translate(${(x - (width * scale) / 2).toFixed(1)} ${(y - size).toFixed(1)}) scale(${scale})`, fill: 'none', stroke: colour, 'stroke-width': 19, 'stroke-linejoin': 'round' });
+  g.innerHTML = parts;
+  return g;
 }
 
 /**
- * counted: from Round.result(). said: your answer, or null. width: pixels to fill. Narrow screens get more than one row.
- * Breaths past your number are lit, because we know how many you missed but not which ones.
+ * counted: from Round.result(). said: your answer, or null. voice: [seconds, number][]. struck: a breath you struck out.
+ * width: pixels to fill. Narrow screens get more than one row. tall: the most height for the breathing itself.
+ * The strip turns to its negative after your number, because we know how many you missed but not which ones.
  */
-export function strip(chest, counted, from, to, said = null, width = 1100) {
-  const tall = width < 600 ? 84 : 140, top = 40, foot = 24;
-  const rows = Math.max(1, Math.ceil((counted.n * 34) / width));
+export function strip(chest, counted, from, to, { said = null, width = 1100, voice = [], struck = null, small = false, tall: most = 150 } = {}) {
+  const top = small ? 26 : 50, tall = small ? 54 : width < 600 ? 72 : Math.round(Math.max(90, Math.min(150, most))), foot = small ? 6 : 50;
+  const rows = width > 700 ? 1 : Math.max(1, Math.ceil((counted.n * 58) / width));
   const height = heights(chest, from, to);
   const spare = said !== null && said < counted.low;
-  const firstLit = spare ? counted.breaths[said] : null;
-  const litFrom = !spare ? Infinity : !firstLit ? to : said ? (counted.breaths[said - 1].top + firstLit.t) / 2 : from;
+  const firstLost = spare ? counted.breaths[said] : null;
+  const lostFrom = !spare ? Infinity : !firstLost ? to : said ? (counted.breaths[said - 1].top + firstLost.t) / 2 : from;
   const all = document.createElement('div');
-  all.setAttribute('role', 'img');
-  all.setAttribute('aria-label', `The breathing during the round, with ${counted.n} breaths numbered.${firstLit ? ` Breaths ${said + 1} to ${counted.n} are marked.` : ''}`);
+  all.className = 'strip';
+  all.setAttribute('role', 'group');
+  all.setAttribute('aria-label', `The breathing during the round, with ${counted.n} breaths numbered.${firstLost ? ` Breaths ${said + 1} to ${counted.n} are the ones past your number.` : ''}`);
+  all.lostFrom = lostFrom;
 
   for (let row = 0; row < rows; row++) {
     const a = from + ((to - from) * row) / rows, b = from + ((to - from) * (row + 1)) / rows;
-    const x = (t) => ((t - a) / (b - a)) * width;
-    const svg = make('svg', { viewBox: `0 0 ${width} ${top + tall + (row === rows - 1 ? foot : 10)}`, class: 'strip', 'aria-hidden': 'true' });
-    if (litFrom < b) svg.append(make('rect', { x: Math.max(0, x(litFrom)), y: 0, width: width - Math.max(0, x(litFrom)), height: top + tall, class: 'lit' }));
+    const x = (t) => ((t - a) / (b - a)) * width, base = top + tall;
+    const svg = make('svg', { xmlns: NS, viewBox: `0 0 ${width} ${base + foot}`, width: '100%', 'font-family': FONT });
+    Object.assign(svg.dataset, { a, b });
+    const lost = Math.max(0, x(lostFrom));
+    if (lostFrom < b) svg.append(make('rect', { x: lost, y: 0, width: width - lost, height: base, fill: INK }));
+
+    // The line itself: one upright stroke every four pixels, as tall as the breath.
+    const ink = [], paper = [];
+    for (let at = 2; at < width; at += 4) (at < lost || lostFrom >= b ? ink : paper).push(`M${at} ${base}V${(base - 3 - height(a + (at / width) * (b - a)) * (tall - 3)).toFixed(1)}`);
+    if (ink.length) svg.append(make('path', { d: ink.join(''), stroke: INK, 'stroke-width': 1.8, fill: 'none' }));
+    if (paper.length) svg.append(make('path', { d: paper.join(''), stroke: PAPER, 'stroke-width': 1.8, fill: 'none' }));
+    svg.append(make('rect', { x: 0, y: base, width, height: small ? 1.5 : 3, fill: INK }));
+
     counted.breaths.forEach((breath, i) => {
       if (breath.top < a || breath.top >= b) return;
-      const at = x(breath.top), kind = `${spare && i >= said ? 'over' : ''} ${breath.sure ? '' : 'unsure'}`.trim();
-      svg.append(make('line', { x1: at, x2: at, y1: top - 8, y2: top + tall, class: `tick ${kind}` }));
-      svg.append(make('circle', { cx: at, cy: top + tall - height(breath.top) * tall, r: 4.5, class: `dot ${kind}` }));
-      svg.append(make('text', { x: Math.min(width - 11, Math.max(11, at)), y: top - 15, class: `number ${kind}` }, String(i + 1)));
+      const over = spare && i >= said, colour = over ? PAPER : INK, size = small ? 11 : over ? 25 : 18;
+      const half = Math.max(14, String(i + 1).length * size * 0.42), at = Math.min(width - half, Math.max(half, x(breath.top)));
+      const g = make('g', { class: `breath${over ? ' over' : ''}${breath.sure ? '' : ' unsure'}`, 'data-breath': i });
+      g.append(make('rect', { x: at - 16, y: 0, width: 32, height: base, fill: 'transparent' }));
+      g.append(numeral(i + 1, at, small ? 17 : 34, size, colour));
+      if (!breath.sure && !small) g.append(make('circle', { cx: at, cy: 7, r: 3.5, fill: 'none', stroke: colour, 'stroke-width': 1.6 }));
+      svg.append(g);
     });
-    svg.append(make('path', { d: path(height, a, b, width, tall), class: 'line', transform: `translate(0 ${top})` }));
-    svg.append(make('line', { x1: 0, x2: width, y1: top + tall + 0.5, y2: top + tall + 0.5, class: 'ground' }));
-    if (row === rows - 1) {
-      svg.append(make('text', { x: rows > 1 ? width : 0, y: top + tall + 19, class: rows > 1 ? 'time end' : 'time' }, rows > 1 ? `${Math.round(to - from)} seconds` : 'Start'));
-      if (rows === 1) svg.append(make('text', { x: width, y: top + tall + 19, class: 'time end' }, `Stop, ${Math.round(to - from)} seconds`));
+    if (struck && struck.top >= a && struck.top < b) {
+      const at = Math.min(width - 14, Math.max(14, x(struck.top)));
+      svg.append(make('path', { class: 'struck', d: `M${at - 9} 16L${at + 9} 34M${at + 9} 16L${at - 9} 34`, stroke: lostFrom < struck.top ? PAPER : INK, 'stroke-width': 3, fill: 'none' }));
+    }
+
+    if (!small) {
+      let clear = -Infinity;
+      for (const [t, n] of voice) {
+        if (t < a || t >= b) continue;
+        const at = Math.min(width - 9, Math.max(9, x(t)));
+        svg.append(make('path', { d: `M${at} ${base + 3}v7`, stroke: RED, 'stroke-width': 2 }));
+        if (at - clear < 19) continue;   // no room for the number, so only the mark
+        clear = at;
+        svg.append(make('text', { x: at, y: base + 25, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600, fill: RED, class: 'voice' }, String(n)));
+      }
+      for (let s = 0; s <= b - from; s += 10) {
+        const at = x(from + s);
+        if (at < 0 || at > width - 74) continue;
+        svg.append(make('text', { x: at, y: base + 45, 'font-size': 13, fill: SOFT }, `${s} s`));
+      }
+      if (row === rows - 1) svg.append(make('text', { x: width, y: base + 45, 'text-anchor': 'end', 'font-size': 13, fill: SOFT }, `${Math.round(to - from)} s, stop`));
     }
     all.append(svg);
   }
   return all;
+}
+
+/** Saves a strip as a picture on this computer, with a line of words above it. */
+export async function savePicture(from, words) {
+  const rows = [...from.querySelectorAll('svg')], pad = 48, wide = 1600, scale = (wide - pad * 2) / rows[0].viewBox.baseVal.width;
+  const tall = rows.reduce((sum, r) => sum + r.viewBox.baseVal.height * scale, 0);
+  const canvas = Object.assign(document.createElement('canvas'), { width: wide, height: Math.round(tall + 190) });
+  const g = canvas.getContext('2d');
+  g.fillStyle = PAPER; g.fillRect(0, 0, wide, canvas.height);
+  g.fillStyle = INK; g.font = `600 52px ${FONT}`; g.fillText(words, pad, 92);
+  g.fillStyle = SOFT; g.font = `24px ${FONT}`; g.fillText('Lost count', wide - pad - g.measureText('Lost count').width, 88);
+  let y = 128;
+  for (const row of rows) {
+    const copy = row.cloneNode(true), { width, height } = row.viewBox.baseVal;
+    copy.removeAttribute('style'); copy.setAttribute('width', width * scale); copy.setAttribute('height', height * scale);
+    const picture = new Image();
+    picture.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+    await picture.decode();
+    g.drawImage(picture, pad, y);
+    y += height * scale;
+  }
+  Object.assign(document.createElement('a'), { href: canvas.toDataURL('image/png'), download: 'lost-count.png' }).click();
 }

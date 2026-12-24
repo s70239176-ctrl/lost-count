@@ -4,19 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lost count</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Cpath d='M3 21C8 21 8 9 13 9s5 12 10 12 4-6 6-9' fill='none' stroke='%2315181b' stroke-width='3'/%3E%3Cpath d='M23 4v24' stroke='%23b3201b' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="icon" href="/app/mark.svg">
   <link rel="stylesheet" href="/app/style.css">
 </head>
 <body>
 <header>
-  <span class="name">Lost count</span>
-  <span id="live" class="live" hidden>Live · SmartSpectra</span>
+  <span class="name"><img src="/app/mark.svg" alt="" width="34" height="30">Lost count</span>
+  <span id="live" class="live" hidden>Live from SmartSpectra</span>
 </header>
+<canvas class="band" id="liveBand" aria-hidden="true" hidden></canvas>
 
 <main>
   <section id="consent">
     <h1>Count your own breaths while a voice counts them wrong.</h1>
-    <p class="lead">The webcam keeps the real number. You find out at the end.</p>
+    <div class="opening" aria-hidden="true"><canvas class="band" id="openingBand"></canvas><div class="said" id="openingSaid"></div></div>
     <div class="terms">
       <div>
         <h2>What the camera reads</h2>
@@ -31,52 +32,74 @@
         <p>Presage's software contacts Presage to check the app's key and count its use. Its optional reports are switched off.</p>
       </div>
     </div>
-    <p><button id="open">Agree and open the camera</button></p>
-    <p class="small">Breathe normally the whole time. You never need to hold or change your breath. This is a game, not a health check.</p>
+    <div class="agree"><button id="open" disabled>Agree and open the camera</button><span class="small">Breathe normally the whole time. You never need to hold or change your breath. This is a game, not a health check.</span></div>
   </section>
 
   <section id="place" hidden>
     <div class="split">
-      <video id="preview" muted playsinline></video>
+      <div class="view">
+        <video id="preview" muted playsinline></video>
+        <svg viewBox="0 0 400 300" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2"><path d="M110 24H290M110 278H290" stroke-dasharray="7 6"/><g fill="#fff" stroke="none" font-size="12" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif"><text x="200" y="17">top of your head</text><text x="200" y="293">lower ribs</text></g></svg>
+      </div>
       <div>
         <h1 id="direction" aria-live="polite">Opening the camera</h1>
         <p id="directionNote" class="lead"></p>
-        <p class="small">Sit back so the picture runs from the top of your head to your lower ribs. Keep the laptop on a table.</p>
+        <ol class="steps">
+          <li id="stepCamera">Camera open</li>
+          <li id="stepSignal">SmartSpectra reading</li>
+          <li id="stepHold">Chest in view for five seconds<span id="holdBar"></span></li>
+        </ol>
       </div>
     </div>
   </section>
 
   <section id="ready" hidden>
-    <p class="round" id="roundName"></p>
-    <h1 id="readyTitle"></h1>
-    <p id="readyNote" class="lead"></p>
-    <p><button id="start">Start</button></p>
+    <div class="brief">
+      <div class="number" id="readyNumber" aria-hidden="true"></div>
+      <div>
+        <p class="round" id="roundName"></p>
+        <h1 id="readyTitle"></h1>
+        <p id="readyNote" class="lead"></p>
+        <label class="option" id="seenLabel"><input type="checkbox" id="seen">Show the voice's numbers as well</label>
+        <p class="actions"><button id="start">Start</button></p>
+      </div>
+    </div>
+    <ol id="track" aria-label="The three rounds"></ol>
   </section>
 
-  <section id="settle" class="middle" hidden>
+  <section id="settle" class="middle top" hidden>
     <p class="quietly" id="settleText" aria-live="polite">Sit still and breathe normally.</p>
-    <svg id="trace" viewBox="0 0 900 120" preserveAspectRatio="none" aria-hidden="true"><path id="tracePath"></path></svg>
     <p class="small" id="settleNote">It's finding your breathing. Start counting at the tone.</p>
   </section>
 
-  <section id="count" class="middle" hidden>
+  <section id="count" class="middle top" hidden>
     <p class="quietly">Count each breath in.</p>
     <p class="small" id="checkNote" hidden>Check run: also click the mouse on each breath in.</p>
+    <div class="said" id="spoken" aria-hidden="true"></div>
   </section>
 
   <section id="ask" class="middle" hidden>
     <form id="answer" autocomplete="off">
       <label for="said">How many?</label>
-      <input id="said" inputmode="numeric" maxlength="2" aria-describedby="saidNote">
-      <p class="small" id="saidNote">Type your number and press Enter.</p>
+      <div class="typed"><div id="typed" aria-hidden="true"></div><input id="said" inputmode="numeric" maxlength="2" aria-describedby="saidNote"></div>
+      <p class="small" id="saidNote" aria-live="polite">Type your number and press Enter.</p>
     </form>
   </section>
 
   <section id="verdict" hidden>
     <h1 id="verdictTitle" aria-live="polite"></h1>
-    <p id="verdictNote" class="lead"></p>
-    <figure id="replay"><div id="strip"></div><figcaption id="stripNote"></figcaption></figure>
-    <p><button id="next">Next round</button></p>
+    <div class="score" id="score" aria-hidden="true">
+      <div><span>You said</span><div id="scoreYou"></div></div>
+      <div><span id="cameraLabel">The camera counted</span><div id="scoreCamera"></div></div>
+      <div id="voiceScore"><span>The voice ended on</span><div id="scoreVoice"></div></div>
+    </div>
+    <p id="verdictNote" class="result"></p>
+    <figure id="replay">
+      <div id="strip"></div>
+      <figcaption id="stripNote"></figcaption>
+      <p id="challenge" class="small late"></p>
+    </figure>
+    <p class="actions"><button id="next">Next round</button><button id="save" class="plain">Save as a picture</button></p>
   </section>
 
   <section id="over" hidden>

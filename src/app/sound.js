@@ -28,6 +28,19 @@ function tone(...notes) {
 export const startTone = () => tone(523, 784);
 export const stopTone = () => tone(523, 330);
 
+/** A short, dry click for each breath in the recount. Lower once it's past your number. */
+export function tick(past = false) {
+  wake();
+  const at = sound.currentTime, o = sound.createOscillator(), g = sound.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(past ? 196 : 880, at);
+  g.gain.setValueAtTime(past ? 0.4 : 0.16, at);
+  g.gain.exponentialRampToValueAtTime(0.001, at + (past ? 0.22 : 0.05));
+  o.connect(g).connect(sound.destination);
+  o.start(at);
+  o.stop(at + 0.25);
+}
+
 // ---- Voice. A stand-in until the recorded numbers are in. Only voices on this device: nothing you hear goes through a server.
 let speaker = null;
 const find = () => {

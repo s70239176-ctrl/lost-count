@@ -27,3 +27,20 @@ export function verdict(said, counted, broke = null) {
     ? { kind: 'missed', by, title, note: `You missed ${many(by)}.` }
     : { kind: 'extra', by, title, note: `You counted ${many(by)} that didn't happen.` };
 }
+
+/**
+ * Your one change a round. strike: which breath wasn't one, counting from 0. missed: true if the camera missed one.
+ * Striking out a breath it wasn't sure of settles that doubt.
+ */
+export function challenge(counted, { strike = null, missed = false }) {
+  if (missed) return { ...counted, n: counted.n + 1, low: counted.low + 1, high: counted.high + 1 };
+  const breath = counted.breaths[strike];
+  if (!breath) return counted;
+  return {
+    ...counted,
+    breaths: counted.breaths.filter((b) => b !== breath),
+    n: counted.n - 1,
+    low: breath.sure ? counted.low - 1 : counted.low,
+    high: counted.high - 1,
+  };
+}

@@ -40,7 +40,7 @@ export function createServer({ session, hasKey = true, check = false, logs = pat
   function page(res, pathname) {
     // The app is at /, and the recorded round at /web/, laid out as it is on the public page.
     const wanted = pathname === '/' ? 'src/app/index.html' : pathname === '/web/' ? 'web/index.html' : pathname.replace(/^\/(app|core)\//, '/src/$1/').slice(1);
-    if (!/^(src\/(app|core)|web)\/[a-z0-9-]+(\/[a-z0-9-]+)?\.(html|js|css|svg|mp3|json)$/.test(wanted)) return reply(res, 404, { error: 'not found' });
+    if (!/^(src\/(app|core)|web)\/[a-z0-9-]+(\/[a-z0-9-]+)?\.(html|js|css|svg|mp3|json)$|^evidence\/results\.json$/.test(wanted)) return reply(res, 404, { error: 'not found' });
     const file = path.join(ROOT, wanted);
     if (!fs.existsSync(file)) return reply(res, 404, { error: 'not found' });
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)], 'cache-control': 'no-store', 'content-security-policy': RULES, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });

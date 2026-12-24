@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ROUNDS, Round, broken, pickLength, timeIn } from '../../src/core/round.js';
-import { verdict } from '../../src/core/verdict.js';
+import { challenge, verdict } from '../../src/core/verdict.js';
 import { HIGHEST, phrase, rng, word } from '../../src/core/voice.js';
 import { every, line } from './made-up.js';
 
@@ -96,4 +96,13 @@ test('nothing it says is about your mind or your health', () => {
   const words = [];
   for (const broke of [null, 'moved', 'no signal', 'dropped', 'hidden']) for (const said of [10, 13, 14, 18]) { const v = verdict(said, { n: 14, low: 14, high: 14, void: false }, broke); words.push(v.title, v.note); }
   assert.doesNotMatch(words.join(' '), /attention|focus|memory|mindful|stress|accura|patient|trial|health|calm|relax/i);
+});
+
+test('one change a round: striking out a breath takes one off, and settles a doubt about that breath', () => {
+  const sure = { n: 3, low: 3, high: 3, void: false, breaths: [{ sure: true }, { sure: true }, { sure: true }] };
+  assert.deepEqual((({ n, low, high, breaths }) => [n, low, high, breaths.length])(challenge(sure, { strike: 1 })), [2, 2, 2, 2]);
+  const unsure = { n: 3, low: 2, high: 3, void: false, breaths: [{ sure: true }, { sure: false }, { sure: true }] };
+  assert.deepEqual((({ n, low, high }) => [n, low, high])(challenge(unsure, { strike: 1 })), [2, 2, 2]);
+  assert.equal(verdict(4, challenge(sure, { missed: true })).kind, 'held');
+  assert.equal(challenge(sure, { strike: 9 }), sure);
 });

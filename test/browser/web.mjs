@@ -9,11 +9,11 @@ import { openEdge, sleep } from './edge.mjs';
 const [width = 1366, height = 768, pictures] = process.argv.slice(2).map((a, i) => (i < 2 ? Number(a) : a));
 const phone = width < 600;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
 const server = http.createServer((req, res) => {
   const wanted = req.url === '/web/' ? 'web/index.html' : req.url.slice(1);
-  if (!/^(web|src)\/[\w/-]+\.\w+$/.test(wanted) || !fs.existsSync(path.join(ROOT, wanted))) { res.writeHead(404); return res.end(); }
+  if (!/^(web|src|evidence)\/[\w/-]+\.\w+$/.test(wanted) || !fs.existsSync(path.join(ROOT, wanted))) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(wanted)] });
   fs.createReadStream(path.join(ROOT, wanted)).pipe(res);
 });
@@ -26,30 +26,39 @@ try {
   await go(`http://localhost:${server.address().port}/web/`);
   assert.equal(await page("document.getElementById('loud').disabled"), false);
   await picture('intro');
-  const wide = () => page('document.documentElement.scrollWidth <= innerWidth');
+  const wide = () => page(`Math.max(document.documentElement.scrollWidth, innerWidth) <= ${width}`);
   assert.ok(await wide(), 'nothing runs off the side');
 
   // The phone goes without sound and misses two. The desktop hears the voice and gets it right.
   await click(phone ? 'quiet' : 'loud');
-  const start = await until('play', 2), levels = [], numbers = [];
-  for (let i = 0; i < 36; i++) { await sleep(250); levels.push(parseFloat((await page("document.getElementById('level').style.transform")).slice(11))); const n = await text('spoken'); if (n && numbers.at(-1) !== n) numbers.push(n); if (i === 30) await picture('play'); }
-  assert.ok(Math.max(...levels) - Math.min(...levels) > 45, 'the level moves');
-  assert.equal(numbers.length > 1, phone, 'numbers show on screen only without sound');
+  const start = await until('play', 2), tops = [], numbers = [];
+  const top = "(() => { const c = document.getElementById('band'), d = c.getContext('2d').getImageData(Math.round(c.width / 2), 0, 1, c.height).data; for (let y = 0; y < c.height; y++) if (d[y * 4 + 3] > 200) return y / c.height * 100; })()";
+  for (let i = 0; i < 36; i++) { await sleep(250); tops.push(await page(top)); const n = await page("document.getElementById('spoken').dataset.shown"); if (n?.startsWith('ringing') && n !== 'ringing null' && numbers.at(-1) !== n) numbers.push(n); if (numbers.length === 2 && i > 20) await picture('play'); }
+  assert.ok(Math.max(...tops) - Math.min(...tops) > 15, 'the band moves');
+  assert.ok(numbers.length > 1, 'the voice\'s numbers show on screen');
   const end = await until('ask', 60);
   assert.ok(Math.abs((end - start) / 1000 - 50.4) < 1.5, `the round took ${(end - start) / 1000} s`);
   await picture('ask');
   const reply = async (n) => page(`document.getElementById('said').value = '${n}'; document.querySelector('#answer button').click()`);
   await reply('many');
   assert.equal(await text('saidNote'), 'Type a number, like 9.');
+  // The recount: the page notes each number itself, so a slow computer can't hide one from the test
+  await page("window.climbed = []; new MutationObserver(() => climbed.push(document.getElementById('scoreCamera').dataset.shown)).observe(document.getElementById('scoreCamera'), { attributes: true, attributeFilter: ['data-shown'] }); 0");
   await reply(phone ? 15 : 17);
   await until('verdict', 2);
-  await sleep(1300);
+  await sleep(1800);
+  await picture('recount');
+  for (let i = 0; i < 100 && await page("document.getElementById('verdict').classList.contains('printing')"); i++) await sleep(100);
+  const climbed = (await page('climbed')).map((n) => Number(n.split(' ')[1]));
+  assert.ok(climbed.length > 6 && climbed.at(-1) === 17 && climbed.every((n, i) => !i || n > climbed[i - 1]), `it showed ${climbed.join(', ')}`);
+  assert.equal(await page("document.getElementById('scoreCamera').dataset.shown"), 'solid 17');
   await picture('verdict');
   assert.equal(await text('title'), phone ? 'You said 15. It was 17.' : 'You said 17. So did the camera.');
   assert.equal(await text('note'), phone ? 'You missed two. So did the person breathing.' : 'You kept count. The person breathing said 15.');
-  assert.equal(await page("document.querySelectorAll('.strip .dot').length"), 17);
-  assert.equal(await page("document.querySelectorAll('.strip .number.over').length"), phone ? 2 : 0);
+  assert.equal(await page("document.querySelectorAll('#strip .number').length"), 17);
+  assert.equal(await page("document.querySelectorAll('#strip .breath.over').length"), phone ? 2 : 0);
   assert.ok(await wide(), 'nothing runs off the side');
+  assert.equal(await page("document.querySelectorAll('#chart circle').length"), 42);   // 21 rounds, a dot and its ring each
   await click('again');
   await until('play', 2);
 
