@@ -36,12 +36,11 @@ You need a webcam, Node 22 or newer, Edge or Chrome, and a SmartSpectra key from
 
 If something goes wrong, see [setup and problems](docs/setup.md).
 
-| | |
+| **Before the camera opens.** What it reads, what stays, what goes out | **Finding your breathing.** The lines move as your chest does |
 |---|---|
 | ![The first screen says what the camera reads, what stays on the computer and what goes out.](docs/images/consent.png) | ![Upright lines rise and fall across the whole window under the words: Sit still and breathe normally.](docs/images/settle.png) |
-| **Before the camera opens.** What it reads, what stays, what goes out | **Finding your breathing.** The lines move as your chest does |
-| ![The lines are flat and still. A large red number shows what the voice is saying.](docs/images/count.png) | ![You said 11. The camera counted 13. The part of the strip after breath 11 is black, with breaths 12 and 13 in white.](docs/images/verdict.png) |
 | **Counting.** The lines go flat, so the screen gives nothing away. The voice's numbers can be shown as well as said | **The verdict.** The strip turns black after your number. Red is what the voice said, and when |
+| ![The lines are flat and still. A large red number shows what the voice is saying.](docs/images/count.png) | ![You said 11. The camera counted 13. The part of the strip after breath 11 is black, with breaths 12 and 13 in white.](docs/images/verdict.png) |
 
 *Screens from the app's own test, which uses a made-up breathing signal.*
 
