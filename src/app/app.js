@@ -104,7 +104,7 @@ async function reconnect() {
   camera.pause();
   data = { ...blank(), run: data.run };
   if (!AGAIN[error] || ++reconnects > TRIES) return trouble(TROUBLE[error] ? error : 'other');
-  if (stage !== 'verdict' && stage !== 'ask') { show('place'); direct(AGAIN[error], 'Connecting again. This takes a few seconds.'); }
+  if (!['ask', 'which', 'verdict'].includes(stage)) { show('place'); direct(AGAIN[error], 'Connecting again. This takes a few seconds.'); }
   const mine = camera;
   await sleep(1500 * reconnects);
   if (mine === camera && stage !== 'trouble' && stage !== 'over') await connect();
@@ -257,8 +257,9 @@ async function finish() {
   }
   show('verdict');
   if ($('replay').hidden) return;
-  const box = $('verdict'), printed = print(counted);
-  box.classList.add('printing');
+  const box = $('verdict');
+  box.classList.add('printing');   // first, so the strip doesn't say who was honest until the recount is over
+  const printed = print(counted);
   await recount(printed, { from: mine.beginAt, to: mine.stopAt, tops: counted.breaths.map((b) => b.top), count: (n) => { put($('scoreCamera'), solid, n); if (n) click(n > said); } });
   box.classList.remove('printing');
   if (judged?.stands) reveal(printed, judged.honest);

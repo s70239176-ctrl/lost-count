@@ -174,8 +174,13 @@ try {
     await page(`document.getElementById('said').value = '${real - 3}'; document.getElementById('answer').requestSubmit()`);
     await until('which', 3);
     await picture('which');
+    // The round is over by now, so a dropped connection mustn't take the question away
+    failWith = 5;
+    await sleep(3000);
+    assert.equal(await page("document.getElementById('which').hidden"), false, 'the question stays when the connection drops');
     await page("document.querySelector('#which [data-who=low]').click()");
     await until('verdict', 10);
+    assert.deepEqual(await page("[...new Set([...document.querySelectorAll('#strip .voice')].map((g) => g.getAttribute('fill')))]"), ['#d42a14'], 'both voices stay red until the recount is over');
     await printed();
     await picture('verdict-pair');
     const [{ spoken, honest, judged, pick }] = notes();
