@@ -32,7 +32,7 @@ function words() {
 }
 
 watch((next) => {
-  if (!live || next.at < (state?.at ?? 0) - 1) live = follow(clock);   // a new connection starts its clock again
+  if (!live || next.at < (state?.at ?? 0) - 1) live = follow(clock, SPAN + 4);   // a new connection starts its clock again
   state = next;
   came = performance.now();
   const over = state.to && state.stage !== 'settle' && state.at > state.to + 1;
@@ -40,6 +40,7 @@ watch((next) => {
   const playing = ['count', 'ask', 'which', 'verdict'].includes(state.stage), pair = state.voices > 1;
   $('status').textContent = words();
   $('live').hidden = !state.running;
+  $('camera').hidden = !playing;
   put($('real'), solid, playing ? state.counted ?? state.live : null);
   $('realNote').textContent = playing ? 'Read from their chest' : '';
   $('one').hidden = !playing || !state.voices;

@@ -31,7 +31,7 @@ You know your own breathing, so you can overrule the camera once a round. Press 
 |---|---|
 | **Solid black numbers** | A real count: yours, or the camera's |
 | **Ringing red numbers** | A voice. Red is used for nothing else. When a round with two voices ends, the honest one turns black |
-| **Upright lines across the window** | Your breathing, a fraction of a second behind you. They go flat and stop when counting starts, so there's nothing to count from |
+| **Upright lines across the window** | Your breathing, less than a second behind you. They go flat and stop when counting starts, so there's nothing to count from |
 | **The strip** | The whole round. Each breath is numbered at its top, and it turns black after your number |
 
 The lines only move. They never grow, brighten or change colour, because in a dim room the screen is what lights your chest, and a flicker would reach the camera. Readings arrive in bursts, so [`follow.js`](../src/app/follow.js) eases each one in.

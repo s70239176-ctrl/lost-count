@@ -464,7 +464,7 @@ const watched = () => {
   const at = clock(), last = history.at(-1);
   return {
     stage, voices: fair ? 0 : pair ? 2 : spoken.length || ['settle', 'count'].includes(stage) ? voices() : 0, running: data.state === 'running', at,
-    line: data.line.filter(([t]) => t > at - 26), from: round?.beginAt ?? null, to: round?.stopAt ?? null, live: round?.live ?? 0, tops: round?.tops ?? [],
+    line: data.line.filter(([t]) => t > at - 30), from: round?.beginAt ?? null, to: round?.stopAt ?? null, live: round?.live ?? 0, tops: round?.tops ?? [],
     spoken: spoken.slice(-16), honest: pair?.honest ?? null, said, pick, counted: stage === 'verdict' && last ? last.n : null, title: stage === 'verdict' ? last?.result?.title ?? null : null,
   };
 };

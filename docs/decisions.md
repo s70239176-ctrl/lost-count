@@ -8,7 +8,8 @@
 | **A spoken "Begin"** | In the first live rounds the first click came 10 to 12 seconds later, probably because the computer's voice was slow to wake. Both rounds were voided | A tone starts and stops each round |
 | **A new connection for every round** | Each start costs 4 to 20 seconds | One connection for the game, which repairs itself |
 | **Counting a breath or not, with nothing in between** | One small breath vanished in one run of a film, with no warning | A near miss is a doubt, and gives a range |
-| **Drawing the live line as readings arrive** | The page collects them five times a second. In a replay of the recorded round, the lines jumped by up to 28% of their travel | They run a fraction of a second behind and ease each reading in. In the same replay the biggest step is 6% |
+| **Drawing the live line as readings arrive** | The page collects them five times a second. In a replay of the recorded round, the lines jumped by up to 28% of their travel | They run less than a second behind and ease each reading in. In the same replay the biggest step is 6% |
+| **Starting to draw before the first reading** | The delay was worked out from nothing, so the live lines ran 13.7 seconds behind in a film of real breathing. They looked right, because breathing looks like breathing | It waits for a reading. The same film now runs 0.8 seconds behind |
 | **One colour for "missed" and for the voice** | Red meant two things on the same strip | Red is only the voice. Missed breaths are black |
 | **Checking a voice against the clock** | With quick breathing, the next breath had already begun by the time a number was spoken, so the honest voice looked one out | Each number is checked against the last breath the camera had finished counting |
 | **Moving on only when you hold a round** | Someone who slipped in round 1 never heard the two voices | Any round can be picked at any time |

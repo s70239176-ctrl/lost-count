@@ -24,3 +24,16 @@ test('the live band moves smoothly between bursts of readings, and never runs pa
   assert.ok(steps.at(-1) < 0.12, `the biggest step is ${steps.at(-1).toFixed(3)} of the full height`);
   assert.ok(steps[Math.floor(steps.length * 0.99)] < 0.08);
 });
+
+test('drawing before the first reading does not leave it running late', () => {
+  let at = 95;   // the camera has been on for a while
+  const live = follow(() => at), line = [];
+  for (let i = 0; i < 30; i++) { live.now(); at += 1 / 60; }   // the screen starts first
+  for (let step = 0; step < 100; step++) {
+    for (let t = line.at(-1)?.[0] ?? at - 25; t + 0.05 <= at - 0.05; t += 0.05) line.push([t + 0.05, Math.sin(t)]);
+    live.take(line);
+    for (let i = 0; i < 12; i++) { at += 1 / 60; live.now(); }
+  }
+  const late = at - live.now();
+  assert.ok(late < 0.7, `${late.toFixed(1)} seconds behind`);
+});
