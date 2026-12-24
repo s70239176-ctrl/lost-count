@@ -40,6 +40,7 @@ async function first() {
   await picture('intro');
   assert.ok(await wide(), 'nothing runs off the side');
 
+  await page("window.tones = 0; const make = AudioContext.prototype.createOscillator; AudioContext.prototype.createOscillator = function () { tones++; return make.call(this); }; 0");
   // The phone goes without sound and misses two. The desktop hears the voice and gets it right.
   await click(phone ? 'quiet' : 'loud');
   const start = await until('play', 2), tops = [], numbers = [];
@@ -49,6 +50,7 @@ async function first() {
   assert.ok(numbers.length > 1, 'the voice\'s numbers show on screen');
   const end = await until('ask', 60);
   assert.ok(Math.abs((end - start) / 1000 - 50.4) < 1.5, `the round took ${(end - start) / 1000} s`);
+  assert.equal(await page('tones > 0'), !phone, 'tones play with sound on, and never with it off');
   await picture('ask');
   await reply('many');
   assert.equal(await text('saidNote'), 'Type a number, like 9.');
@@ -92,6 +94,7 @@ async function two() {
   await until('ask', 60);
   await reply(12);
   await until('which', 2);
+  assert.equal(await page("[...document.querySelectorAll('#which button span:first-child')].map((s) => s.textContent).join()"), phone ? 'The left,The right' : 'The higher voice,The deeper voice');
   await picture('which');
   assert.ok(await wide(), 'nothing runs off the side');
   await page(`document.querySelector('#which [data-who="${phone ? 'high' : 'low'}"]').click()`);

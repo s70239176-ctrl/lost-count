@@ -34,7 +34,7 @@
       <h1 id="headline">Count the breaths.<br>Ignore the voice.</h1>
       <p class="lead" id="lead">A webcam read these breaths from a real person. They counted too, and got it wrong.</p>
       <p class="actions"><button id="loud" disabled>Start, with sound</button><button id="quiet" class="plain" disabled>Start without sound</button></p>
-      <p class="small" id="aside">Under a minute. Then two voices, one of them honest. This page has no camera and saves nothing.</p>
+      <p class="small" id="aside">Under a minute. No camera, and nothing is saved.<br>Here you can see each breath. With your own, the lines go flat.</p>
       <noscript><p>This page needs JavaScript.</p></noscript>
     </div>
   </section>
@@ -58,7 +58,7 @@
     <h1 class="quietly" id="whichTitle" tabindex="-1">Which voice told the truth?</h1>
     <div class="choices">
       <button type="button" class="choice" data-who="high"><span>The higher voice</span><span class="number" id="whichHigh" aria-hidden="true"></span></button>
-      <button type="button" class="choice" data-who="low"><span>The lower voice</span><span class="number" id="whichLow" aria-hidden="true"></span></button>
+      <button type="button" class="choice" data-who="low"><span>The deeper voice</span><span class="number" id="whichLow" aria-hidden="true"></span></button>
     </div>
     <p class="small">These are the last numbers they said. Both stopped a little before the end.</p>
   </section>
@@ -70,7 +70,7 @@
       <div><span>The camera counted</span><div id="scoreCamera"></div></div>
       <div id="voiceScore"><span>The voice ended on</span><div id="scoreVoice"></div></div>
       <div class="late" hidden><span>Higher voice, out by</span><div id="scoreHigh"></div></div>
-      <div class="late" hidden><span>Lower voice, out by</span><div id="scoreLow"></div></div>
+      <div class="late" hidden><span>Deeper voice, out by</span><div id="scoreLow"></div></div>
     </div>
     <p id="note" class="result"></p>
     <figure><div id="strip"></div><figcaption id="stripNote"></figcaption></figure>
@@ -91,7 +91,7 @@
       <div>
         <div class="art" id="artYou" aria-hidden="true"></div>
         <h3>Yours</h3>
-        <p>You sit still and count each breath in, in your head. The screen gives you nothing to go on. A tone stops you without warning, and asks how many.</p>
+        <p>In the live game you sit still and count your own breaths in, in your head. The lines go flat, so the screen gives you nothing to go on. A tone stops you without warning, and asks how many.</p>
       </div>
       <div>
         <div class="art" id="artVoice" aria-hidden="true"></div>

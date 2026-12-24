@@ -14,10 +14,11 @@ nav a:hover { text-decoration: underline; text-underline-offset: 5px; text-decor
 #intro h1 { font-size: clamp(44px, 7.6vw, 122px); line-height: .94; }
 #intro .lead { margin-top: 26px; max-width: 40ch; }
 #intro .actions { margin-top: 24px; }
+#aside { max-width: none; }
 #heroSaid { position: absolute; z-index: 1; right: max(48px, calc(50vw - 612px)); top: 17svh; height: 56svh; }
 
 #play { position: static; }
-#play .quietly { position: absolute; z-index: 2; top: 7vh; left: 0; right: 0; text-align: center; }
+#play .quietly { position: absolute; z-index: 3; top: 6vh; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw; padding: 6px 20px; background: var(--paper); text-align: center; }
 #band { top: 0; height: 100svh; }
 #spoken { position: fixed; z-index: 2; left: 50%; top: 50%; height: min(44vh, 60vw); transform: translate(-50%, -50%); }
 #title:focus { outline: none; }

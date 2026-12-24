@@ -11,6 +11,8 @@ A game that corrects you has to be right first. So before the app was built, the
 - At most 3 rounds refused.
 - The second film stays unopened until the breath finder is finished. All seven of its rounds must be within one.
 
+They were written on this laptop, not in public, so you have to take my word for the date. The first public commit came after the filming.
+
 **It passed, with nothing to spare:** 14 of 15 within one, and 2 refused. The other round was 3 out, and the app had refused it.
 
 ## Every round
@@ -55,7 +57,9 @@ In round 3 one voice gives the camera's count while you breathe. A live count ca
 - Spoken at once, 4 of 215 numbers were wrong. After waiting 0.6 seconds, 2 of 207 were.
 - With the full rules, over 1,600 made-up games on those 16 rounds, the honest voice's last number was right every time.
 
-When it isn't, the app says so and doesn't count your choice of voice. These rounds are all one person's, and they were also used to choose the 0.6 seconds.
+Sixteen rounds stood here, and 17 in the tables above. The finished app also doubts a breath that's under way at the start or stop tone. The filmed tables were scored without that rule. With it, the second film's round 6 is refused too.
+
+When the honest voice is wrong, the app says so and doesn't count your choice of voice. These rounds are all one person's, and they were also used to choose the 0.6 seconds.
 
 ## What this doesn't show
 

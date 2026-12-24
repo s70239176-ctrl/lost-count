@@ -18,7 +18,7 @@ const LEAD = 3;       // seconds to read the instruction before the tone
 const OUT = 0.6;      // seconds into a breath out: where a part starts and stops
 const rand = rng(Date.now() % 4294967296);
 
-let recording = null, breaths = [], height = null, part = null, silent = false, playing = null, spoken = [], stopBand = () => {};
+let recording = null, breaths = [], height = null, part = null, silent = false, mute = false, playing = null, spoken = [], stopBand = () => {};
 let pair = null, said = null;   // the two voices, when there are two
 
 function show(name) {
@@ -59,14 +59,14 @@ async function play() {
   spoken = [];
   pair = part.whole ? null : new Pair({ rand, length: count(breaths, part.begin, part.stop).n });
   put($('spoken'), ringing, null);
-  $('instruction').textContent = 'Each rise is a breath in. It starts at the tone.';
+  mute = silent || !canSpeak();
+  $('instruction').textContent = silent ? 'Each rise is a breath in. Wait for the word Count.' : 'Each rise is a breath in. It starts at the tone.';
   show('play');
   const zero = performance.now(), now = () => part.begin - LEAD + (performance.now() - zero) / 1000;
   stopBand = ribbon($('band'), { height, now: () => Math.max(part.begin, now()) });
   await sleep(LEAD * 1000);
-  startTone();
+  if (!silent) startTone();
   $('instruction').textContent = 'Count every rise.';
-  const mute = silent || !canSpeak();
   if (pair && !mute) say('One of us will tell you the truth.', 'low');
   const showOne = async (n, who = null) => { $('spoken').dataset.who = who ?? ''; put($('spoken'), ringing, n); await (mute ? sleep(760) : say(word(n), who)); put($('spoken'), ringing, null); if (mute) await sleep(120); };
   const soFar = () => breaths.filter((b) => when(b) >= part.begin && when(b) < now());
@@ -80,7 +80,7 @@ async function play() {
   while (now() < part.stop) await sleep(Math.min(200, Math.max(5, (part.stop - now()) * 1000)));
   playing = null;
   hush();
-  stopTone();
+  if (!silent) stopTone();
   $('said').value = '';
   put($('typed'), solid, '');
   $('saidNote').textContent = 'Type your number.';
@@ -88,7 +88,13 @@ async function play() {
   $('said').focus();
 }
 
+/** What to call a voice. Without sound there's no pitch to go by, only the side its numbers were on. */
+const called = (who) => (mute ? { high: 'the left', low: 'the right' } : { high: 'the higher voice', low: 'the deeper voice' })[who];
+const capital = (words) => words[0].toUpperCase() + words.slice(1);
+
 function askWhich() {
+  $('whichTitle').textContent = mute ? 'Which side told the truth?' : 'Which voice told the truth?';
+  for (const who of VOICES) document.querySelector(`#which [data-who=${who}] span`).textContent = capital(called(who));
   for (const who of VOICES) put($(who === 'high' ? 'whichHigh' : 'whichLow'), ringing, spoken.filter((s) => s[2] === who).at(-1)?.[1] ?? null);
   show('which');
   $('whichTitle').focus({ preventScroll: true });
@@ -106,7 +112,7 @@ async function answer(pick = null) {
     judged ? trust(pick, judged) : '',
     !part.whole || theirs === null ? '' : said === theirs ? 'So did the person breathing.' : `The person breathing said ${theirs}.`,
   ].filter(Boolean).join(' ');
-  $('stripNote').textContent = `${said < counted.low ? 'The dark part is everything after your number. ' : ''}${judged?.stands ? 'Under the line, the higher voice is on top. Ink told the truth, and red didn\'t.' : 'Red is what was said, and when.'}`;
+  $('stripNote').textContent = `${said < counted.low ? 'The dark part is everything after your number. ' : ''}${judged?.stands ? `Under the line, ${called('high')} is on top. Black is the honest ${mute ? 'side' : 'voice'}, and red is the other.` : 'Red is what was said, and when.'}`;
   const box = $('verdict');
   box.classList.add('printing');
   show('verdict');
@@ -117,6 +123,7 @@ async function answer(pick = null) {
   for (const who of VOICES) {
     const box = $(who === 'high' ? 'scoreHigh' : 'scoreLow');
     box.parentElement.hidden = !judged;
+    box.previousElementSibling.textContent = `${capital(called(who).replace('the ', ''))}, out by`;
     if (judged) put(box, judged.stands && who === judged.honest ? solid : ringing, Math.abs(judged[who]));
   }
   $('again').textContent = judged ? 'Two voices again, another part' : 'Now two voices, one honest';
@@ -169,8 +176,8 @@ const LINK = /^#r=(.+)$/, TWO = '#two';   // a round someone sent, or straight t
 addEventListener('hashchange', () => { if (LINK.test(location.hash) || location.hash === TWO) location.reload(); });
 if (location.hash === TWO) {
   $('headline').innerHTML = 'Two voices.<br>One tells the truth.';
-  $('lead').textContent = 'Both count the breaths with you. Both start out right. Then one of them drifts away from the real count.';
-  $('aside').textContent = 'Under a minute. This page has no camera and saves nothing.';
+  $('lead').textContent = 'Both count the breaths with you, and both start out right. Then one drifts away.';
+  $('aside').innerHTML = 'Under a minute. No camera, and nothing is saved.<br>Here you can see each breath. With your own, the lines go flat.';
   $('loud').onclick = () => { silent = false; begin(false); };
   $('quiet').onclick = () => { silent = true; begin(false); };
 }

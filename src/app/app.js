@@ -293,7 +293,7 @@ async function finish() {
     $('stripNote').textContent = [
       said < now.low && scored ? 'The dark part is everything after your number.' : '',
       now.breaths.some((b) => !b.sure) ? 'An open circle is a breath it wasn\'t sure of.' : '',
-      judged?.stands ? `Under the line, the higher voice is on top. Ink told the truth, and red didn't.` : last ? 'Red is what was said, and when.' : '',
+      judged?.stands ? `Under the line, the higher voice is on top. Black is the honest voice, and red is the other.` : last ? 'Red is what was said, and when.' : '',
     ].filter(Boolean).join(' ');
     const again = result.kind === 'draw' || result.kind === 'void', more = result.kind === 'held' && level < ROUNDS.length - 1;
     if (more) { level++; length = pickLength(ROUNDS[level], rand); }   // moved on now, so nothing after this can lose it

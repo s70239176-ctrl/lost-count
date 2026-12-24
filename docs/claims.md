@@ -21,8 +21,8 @@ Each claim made in the README, the video and the DEV post, with the code behind 
 
 | Claim | Proof |
 |---|---|
-| Within one breath in 14 of 15 filmed rounds. The other was three out, and refused | [Both filmed tables](../evidence/README.md#every-round). `npm run evidence` works the totals out from the published numbers |
-| The second film was opened only after the breath finder was finished | Measured. [How it was done](../evidence/README.md#every-round). You have to take my word for the order |
+| Within one breath on all 7 filmed rounds it had never seen, and on 14 of all 15. The other was three out, and refused. Eight of the 15 were used to build the breath finder | [Both filmed tables](../evidence/README.md#every-round). `npm run evidence` works the totals out from the published numbers |
+| The pass marks were written before filming, and the second film was opened only after the breath finder was finished | [How it was done](../evidence/README.md#every-round). You have to take my word for the order, because the first public commit came after both |
 | The published round counts to 17 from its breathing line | Test, and `npm run evidence` |
 | The honest voice's last number was right in all 1,600 replayed games | Measured, on the maker's own 16 rounds. [How, and its limits](../evidence/README.md#can-the-honest-voice-be-trusted). Those breathing lines aren't published, so this can't be recomputed here |
 
@@ -32,7 +32,7 @@ Each claim made in the README, the video and the DEV post, with the code behind 
 |---|---|---|
 | Presage's optional usage reports are off | [`enableTelemetry`](../src/presage/session.js#L41) | Test: "asks for the chest line only, with usage reports off" |
 | The local program only answers this computer | [`server.js`](../src/server.js) | Test: "the local program only answers this computer, and never serves other files" |
-| Reading film sent no more than the laptop sends when idle | | Measured, twice, on one laptop. [The figures](privacy.md#what-was-measured) |
+| Reading film sent about as much as the laptop sends when idle, far too little to be the pictures | | Measured, twice, on one laptop: 6.6 KB a second against 6.4 idle, then 6.3 against 9.2. [The figures](privacy.md#what-was-measured) |
 
 ## What isn't claimed
 

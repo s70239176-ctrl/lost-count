@@ -4,7 +4,7 @@
 
 ### [Watch the demo (2:18)](https://youtu.be/aHMlRyLMiiA) · [Play it now, with no camera or key](https://s70239176-ctrl.github.io/lost-count/web/#two) · [See the proof](evidence/README.md)
 
-**The result:** within one breath in **14 of 15** filmed rounds. The other was three out, and the app refused to call it. That's one person, on one laptop.
+**The result:** within one breath on **all 7** filmed rounds it had never seen, and exact on 5. Counting the 8 it was built on, 14 of 15. The other was three out, and the app refused to call it. That's one person, on one laptop.
 
 Built for the [DEV × Presage SmartSpectra SDK Challenge, Round Two](https://dev.to/challenges/presage-2026-12-09). Entered for **Overall** and **Best Game or Interactive Experience**.
 
@@ -35,13 +35,13 @@ If you lose count of your own breathing, there's nobody to ask. So the webcam is
 | **Counting.** The lines go flat, so the screen gives nothing away. The voice's numbers can be shown as well as said | **The verdict.** The strip turns black after your number. Red is what the voice said, and when |
 | ![The lines are flat and still. A large red number shows what the voice is saying.](docs/images/count.png) | ![You said 11. The camera counted 13. The part of the strip after breath 11 is black, with breaths 12 and 13 in white.](docs/images/verdict.png) |
 | **Two voices.** Both start with your real count. One drifts away. Which do you believe? | **The viewer's screen.** What the player can't see: the live count, both voices, and who's lying |
-| ![Which voice told the truth? The higher voice ended on 20 and the lower voice on 17.](docs/images/which.png) | ![The camera's count is 12. The higher voice said 12 when it was 10, two too many. The lower voice said 11, which was true.](docs/images/viewer.png) |
+| ![Which voice told the truth? The higher voice ended on 21 and the deeper voice on 17.](docs/images/which.png) | ![The camera's count is 12. The higher voice said 12 when it was 10, two too many. The deeper voice said 11, which was true.](docs/images/viewer.png) |
 
 *Screens from the app's own test, which uses a made-up breathing signal.*
 
 ## How it uses SmartSpectra
 
-The chest breathing trace ([`CHEST_BREATHING`](src/presage/session.js#L40)) is the only signal it asks for, and it runs the whole game.
+The chest breathing trace ([`CHEST_BREATHING`](src/presage/session.js#L40)) is the only signal it asks for, and it runs the whole game. SmartSpectra gives a moving line, not a count, so the game has its own breath finder, [`breaths.js`](src/core/breaths.js), that turns the line into breaths.
 
 | What SmartSpectra gives | What the game does with it | Without it | Code |
 |---|---|---|---|

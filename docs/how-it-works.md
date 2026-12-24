@@ -76,7 +76,7 @@ Nothing here claims the voice makes people lose count. [My own test didn't show 
 - **Nothing else gives it away.** Which voice is honest, who speaks first and which way the liar drifts are all left to chance. Both speak just after a breath, one number at a time, and only ever count upwards. A [test](../test/unit/pair.test.js) plays thousands of rounds to check.
 - **Both go quiet a little before the end**, so you can't just wait for the last number.
 
-They're called the higher and the lower voice, because that's the one difference anyone can hear.
+They're called the higher and the deeper voice, because that's the one difference anyone can hear. On the web page without sound, they're the left and the right.
 
 The camera sometimes takes back a breath it has just counted, so each voice waits 0.6 seconds before it speaks. If the honest voice still turns out to be wrong, the app says so, and your choice of voice doesn't count. [How often that happened in my own rounds](../evidence/README.md#can-the-honest-voice-be-trusted).
 
