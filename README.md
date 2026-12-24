@@ -6,7 +6,7 @@
 
 **The result:** within one breath on **all 7** filmed rounds it had never seen, and exact on 5. Counting the 8 it was built on, 14 of 15. The other was three out, and the app refused to call it. That's one person, on one laptop.
 
-Built for the [DEV × Presage SmartSpectra SDK Challenge, Round Two](https://dev.to/challenges/presage-2026-12-09). Entered for **Overall** and **Best Game or Interactive Experience**.
+Built for the [DEV × Presage SmartSpectra SDK Challenge, Round Two](https://dev.to/challenges/presage-2026-12-09). Entered for **Best Overall Human-Sensing App** and **Best Game or Interactive Experience**.
 
 ![Eighteen seconds of a real round. Lines rise and fall with one person's breathing while a voice says 14 and the camera's hidden count is 13. Then the recount: you said 15, the camera counted 17.](docs/images/demo.svg)
 
