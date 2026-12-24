@@ -111,8 +111,6 @@ It's a game. It doesn't measure your health, and it says nothing about what a sl
 - The fair test hasn't been played yet.
 - Nobody but its maker has played it live.
 
-## Credit
-
-[Feltbeat](https://dev.to/soumyadeepdey/feltbeat-count-your-own-heartbeats-while-a-webcam-keeps-the-real-number-to-itself-553b), from Round One, had you count your own heartbeats while the webcam kept its number hidden. Lost count uses breaths, and adds a voice that follows them and gets the number wrong.
+## Licence
 
 Made by Ernest Amachree. [MIT licence](LICENSE). The SmartSpectra SDK has its own.
