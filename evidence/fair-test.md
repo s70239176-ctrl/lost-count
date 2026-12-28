@@ -1,6 +1,6 @@
 # Does the voice make you miscount? A fair test
 
-**Status: rules fixed on 24 December 2026. No rounds played yet.** The history of this file shows what was written before the first round.
+**Status: rules fixed on 24 December 2026. Started on 28 December, not finished. No result yet.** The history of this file shows what was written before the first round.
 
 In our first 15 rounds the voice looked as if it made one person slip more often. But there were twice as many voice rounds as quiet ones, each sitting opened with a quiet one, and a gap that size turns up about 41 times in 100 by luck. So this is a proper try.
 

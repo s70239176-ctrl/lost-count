@@ -87,12 +87,12 @@ More detail is in the [judge's guide](docs/judges.md).
 ## What it doesn't do yet
 
 - **It hasn't been tested on other people.** Only its maker has played it live.
-- **It hasn't shown that the voice makes you miscount.** A [fair test](evidence/fair-test.md) is built in, with its rules published before the first round. It hasn't been played yet.
+- **It hasn't shown that the voice makes you miscount.** A [fair test](evidence/fair-test.md) is built in, with its rules published before the first round. It has been started but not finished, so there's no result yet.
 - **The voices are your computer's own**, so they sound different from one computer to the next.
 
 ## What's next
 
-- Play the fair test, and publish the result either way.
+- Finish the fair test, and publish the result either way.
 - Check the camera's count on more people, sitting in different rooms.
 - Record one pair of voices, so every player hears the same two.
 
