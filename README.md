@@ -87,12 +87,11 @@ More detail is in the [judge's guide](docs/judges.md).
 ## What it doesn't do yet
 
 - **It hasn't been tested on other people.** Only its maker has played it live.
-- **It hasn't shown that the voice makes you miscount.** A [fair test](evidence/fair-test.md) is built in, with its rules published before the first round. It has been started but not finished, so there's no result yet.
+- **It hasn't shown that the voice makes you miscount.** Counting your own breaths is hard by itself. [What the rounds show so far](evidence/README.md#does-the-voice-make-you-lose-count).
 - **The voices are your computer's own**, so they sound different from one computer to the next.
 
 ## What's next
 
-- Finish the fair test, and publish the result either way.
 - Check the camera's count on more people, sitting in different rooms.
 - Record one pair of voices, so every player hears the same two.
 
@@ -123,7 +122,7 @@ There are three rounds: quiet, one lying voice, and two voices with one honest. 
 
 ```
 src/presage/    every SmartSpectra call
-src/core/       the rules: finding breaths, the round, the voices, the verdict, links, the fair test
+src/core/       the rules: finding breaths, the round, the voices, the verdict, links
 src/app/        the screens, the viewer's screen, the camera, the sound, the numerals and the strip
 src/server.js   the small local program between the page and the SDK
 web/            the recorded round, playable without a camera
@@ -144,7 +143,6 @@ No test needs a key, a camera or the internet.
 | `npm run test:web` | The recorded round, two voices and links, at laptop and phone size |
 | `npm run web` | The recorded round, on your own computer |
 | `npm start` | The app, live. Needs a key |
-| `npm run fair` | The fair test, live: 20 rounds, some quiet and some with the voice, in an order drawn by chance. Needs a key |
 
 ### Consent and data
 

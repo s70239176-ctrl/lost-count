@@ -48,8 +48,6 @@ Round 6 is the one you can [play in your browser](https://s70239176-ctrl.github.
 
 **That hasn't been shown.** In an earlier set of 15 rounds, one person was two or more out in 8 of 10 rounds with the voice, and in 2 of 5 without it. A gap that size turns up about 41 times in 100 even if the voice does nothing. Counting your own breaths is hard by itself.
 
-So there's a [fair test](fair-test.md) built into the app: same lengths, quiet or with the voice, in an order drawn by chance. Its rules were published before the first round was played.
-
 ## Can the honest voice be trusted?
 
 In round 3 one voice gives the camera's count while you breathe. A live count can be wrong for a moment even when the final one is right, so I played back my own 16 rounds that stood, breath by breath, as the camera saw them.
